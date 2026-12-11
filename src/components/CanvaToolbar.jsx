@@ -153,7 +153,7 @@ export default function CanvaToolbar({ selected, onStyle, onLayer, onDuplicate, 
       <IBtn active={locked} title={locked ? 'Mở khóa vị trí' : 'Khóa vị trí để không kéo lệch'} onClick={onToggleLock}>
         {locked ? <Lock size={15} /> : <Unlock size={15} />}
       </IBtn>
-      <IBtn danger title="Xóa phần tử (Delete)" onClick={onDelete}><Trash2 size={15} /></IBtn>
+      <IBtn danger title="Xóa (Delete / Backspace)" onClick={onDelete}><Trash2 size={15} /></IBtn>
     </div>
   )
 }

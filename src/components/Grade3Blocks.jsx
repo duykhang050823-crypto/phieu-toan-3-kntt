@@ -10,9 +10,9 @@ import { ClockSvg } from './MathVisualizers'
 /* ============================================================================
  * 1. KHUNG ĐẶT TÍNH CHIA CỘT DỌC CHUẨN TIỂU HỌC VIỆT NAM (2–5 chữ số : 1 chữ số)
  * ============================================================================ */
-export function LongDivisionBlock({ b, setItem, show, lineArt }) {
+export function LongDivisionBlock({ b, setItem, show, lineArt, selected, onSelectTarget }) {
   const items = b.items || []
-  const cols = Math.min(4, Math.max(2, items.length))
+  const cols = Math.min(4, Math.max(1, items.length))
   return (
     <div className="grid gap-[0.9em]" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
       {items.map((it, i) => {
@@ -23,9 +23,14 @@ export function LongDivisionBlock({ b, setItem, show, lineArt }) {
         const gridBg = lineArt
           ? 'none'
           : 'linear-gradient(to right, rgba(148,163,184,0.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.22) 1px, transparent 1px)'
+        const isSel = selected?.kind === 'blockItem' && selected?.id === b.id && selected?.subId === 'item' && selected?.index === i
 
         return (
-          <div key={i} className="flex flex-col items-center">
+          <div
+            key={i}
+            onMouseDown={(e) => { e.stopPropagation(); onSelectTarget?.({ id: b.id, kind: 'blockItem', subId: 'item', index: i }) }}
+            className={`sel-item flex flex-col items-center p-1 ${isSel ? 'is-sel' : ''}`}
+          >
             <div
               className="vcalc-grid-wrap inline-grid items-start"
               style={{
@@ -146,7 +151,7 @@ export function LongDivisionBlock({ b, setItem, show, lineArt }) {
 /* ============================================================================
  * 2. KHUNG TÍNH GIÁ TRỊ BIỂU THỨC SỐ (2 bước = căn thẳng hàng)
  * ============================================================================ */
-export function ExprBlock({ b, setItem, show, lineStyle }) {
+export function ExprBlock({ b, setItem, show, lineStyle, selected, onSelectTarget }) {
   const items = b.items || []
   const cols = items.length <= 1 ? 1 : 2
   const lineCls = lineStyle === 'oly4' ? 'dline dline-oly4' : 'dline'
@@ -156,8 +161,13 @@ export function ExprBlock({ b, setItem, show, lineStyle }) {
         const { step1, finalVal } = evalExpressionStep(it.expr)
         const s1 = it.step1Override || step1
         const fin = it.finalOverride || finalVal
+        const isSel = selected?.kind === 'blockItem' && selected?.id === b.id && selected?.subId === 'item' && selected?.index === i
         return (
-          <div key={i} className="flex flex-col">
+          <div
+            key={i}
+            onMouseDown={(e) => { e.stopPropagation(); onSelectTarget?.({ id: b.id, kind: 'blockItem', subId: 'item', index: i }) }}
+            className={`sel-item flex flex-col p-1 ${isSel ? 'is-sel' : ''}`}
+          >
             <div className="flex items-baseline gap-[0.35em] font-bold">
               {it.label && <span className="text-[0.92em] font-extrabold" style={{ color: 'var(--accent)' }}>{it.label}</span>}
               <Editable value={it.expr} onCommit={(v) => setItem(i, { expr: v, step1Override: '', finalOverride: '' })} />
@@ -293,7 +303,7 @@ export function SegmentDiagramSvg({ diagram = {}, lineArt = false }) {
 /* ============================================================================
  * 4. KHỐI BẢNG SỐ LIỆU THỐNG KÊ & XÁC SUẤT TOÁN 3
  * ============================================================================ */
-export function StatsTableBlock({ b, upd, show, lineArt }) {
+export function StatsTableBlock({ b, upd, show, lineArt, selected, onSelectTarget }) {
   const headers = b.headers || ['Tổ', 'Tổ 1', 'Tổ 2', 'Tổ 3', 'Tổ 4']
   const rows = b.rows || [['Số quyển sách', '18', '24', '20', '26']]
   const questions = b.questions || [
@@ -383,25 +393,33 @@ export function StatsTableBlock({ b, upd, show, lineArt }) {
 
       {/* Câu hỏi phân tích bảng số liệu */}
       <div className="flex flex-col gap-[0.35em]">
-        {questions.map((item, idx) => (
-          <div key={idx} className="flex flex-wrap items-baseline gap-x-2">
-            <span className="font-bold" style={{ color: 'var(--accent)' }}>{String.fromCharCode(97 + idx)})</span>
-            <Editable value={item.q} onCommit={(v) => setQ(idx, { q: v })} className="font-semibold" />
-            <span className="inline-flex min-w-[7em] flex-1 items-end border-b-[0.13em] border-dotted border-slate-600 px-1">
-              {show ? (
-                <Editable value={item.ans} onCommit={(v) => setQ(idx, { ans: v })} className="ans" />
-              ) : (
-                <span>&nbsp;</span>
-              )}
-            </span>
-          </div>
-        ))}
+        {questions.map((item, idx) => {
+          const qSel = selected?.kind === 'blockItem' && selected?.id === b.id && selected?.subId === 'tableQ' && selected?.index === idx
+          return (
+            <div
+              key={idx}
+              onMouseDown={(e) => { e.stopPropagation(); onSelectTarget?.({ id: b.id, kind: 'blockItem', subId: 'tableQ', index: idx }) }}
+              className={`sel-item flex flex-wrap items-baseline gap-x-2 px-0.5 ${qSel ? 'is-sel' : ''}`}
+            >
+              <span className="font-bold" style={{ color: 'var(--accent)' }}>{String.fromCharCode(97 + idx)})</span>
+              <Editable value={item.q} onCommit={(v) => setQ(idx, { q: v })} className="font-semibold" />
+              <span className="inline-flex min-w-[7em] flex-1 items-end border-b-[0.13em] border-dotted border-slate-600 px-1">
+                {show ? (
+                  <Editable value={item.ans} onCommit={(v) => setQ(idx, { ans: v })} className="ans" />
+                ) : (
+                  <span>&nbsp;</span>
+                )}
+              </span>
+            </div>
+          )
+        })}
       </div>
 
       {/* Câu Xác suất: Chắc chắn – Có thể – Không thể */}
       {prob && (
         <div
-          className="rounded-xl border border-dashed px-3 py-2"
+          onMouseDown={(e) => { e.stopPropagation(); onSelectTarget?.({ id: b.id, kind: 'blockPart', subId: 'prob' }) }}
+          className={`sel-item rounded-xl border border-dashed px-3 py-2 ${selected?.kind === 'blockPart' && selected?.id === b.id && selected?.subId === 'prob' ? 'is-sel' : ''}`}
           style={{ borderColor: lineArt ? '#000' : 'var(--accent)', background: lineArt ? '#fff' : 'var(--soft)' }}
         >
           <div className="mb-1.5 font-semibold">
@@ -436,7 +454,7 @@ export function StatsTableBlock({ b, upd, show, lineArt }) {
 /* ============================================================================
  * 5. KHỐI HÌNH TOÁN TRỰC QUAN SVG NHÚNG TRONG PHIẾU (Tự động đổi khi sinh đề mới)
  * ============================================================================ */
-export function VizRowBlock({ b, setItem, show, lineArt }) {
+export function VizRowBlock({ b, setItem, show, lineArt, selected, onSelectTarget }) {
   const items = b.items || []
   const cols = Math.min(3, Math.max(1, items.length))
   const renderSvg = (it) => {
@@ -457,12 +475,15 @@ export function VizRowBlock({ b, setItem, show, lineArt }) {
   }
   return (
     <div className="grid gap-[0.8em]" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
-      {items.map((it, i) => (
-        <div
-          key={i}
-          className="flex flex-col items-center rounded-xl border border-slate-200/90 bg-white/85 px-2 py-1.5"
-          style={{ borderColor: lineArt ? '#000000' : undefined }}
-        >
+      {items.map((it, i) => {
+        const isSel = selected?.kind === 'blockItem' && selected?.id === b.id && selected?.subId === 'item' && selected?.index === i
+        return (
+          <div
+            key={i}
+            onMouseDown={(e) => { e.stopPropagation(); onSelectTarget?.({ id: b.id, kind: 'blockItem', subId: 'item', index: i }) }}
+            className={`sel-item flex flex-col items-center rounded-xl border border-slate-200/90 bg-white/85 px-2 py-1.5 ${isSel ? 'is-sel' : ''}`}
+            style={{ borderColor: lineArt ? '#000000' : undefined }}
+          >
           <div className="flex w-full items-center justify-center" style={{ height: `${it.h || 115}px` }}>
             {renderSvg(it)}
           </div>
@@ -480,7 +501,8 @@ export function VizRowBlock({ b, setItem, show, lineArt }) {
             </div>
           )}
         </div>
-      ))}
+        )
+      })}
     </div>
   )
 }

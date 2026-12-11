@@ -9,6 +9,7 @@ import ControlPanel from './components/ControlPanel'
 import SheetPreview from './components/SheetPreview'
 import CanvaToolbar from './components/CanvaToolbar'
 import ErrorBoundary from './components/ErrorBoundary'
+import { wasJustTransforming } from './components/CanvasLayer'
 import { cloneItemBumped, newBlockOfType, uid } from './lib/generate'
 import { lessonByNo } from './data/curriculum'
 import { buildABVariants, buildThreeLevelDifferentiation } from './lib/variants'
@@ -156,7 +157,7 @@ export default function App() {
     return () => document.removeEventListener('mousedown', h)
   }, [exportOpen])
 
-  const toast = useCallback((text, type = 'info') => setNotice({ text, type }), [])
+  const toast = useCallback((text, type = 'info', action = null) => setNotice({ text, type, action }), [])
   useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(null), 5500); return () => clearTimeout(t) }, [notice])
 
   const registerPageRef = useCallback((pid, el) => {
@@ -261,7 +262,7 @@ export default function App() {
   const onAdd = useCallback((type, targetPid) => {
     const pid = targetPid || activePage?.id
     if (!pid) return
-    const nb = newBlockOfType(type, sheet.meta)
+    const nb = { ...newBlockOfType(type, sheet.meta), source: 'elements' }
     if (sheet.meta.layoutMode === 'freeform') {
       nb.box = { x: 64, y: 220, w: (land ? 1123 : 794) - 128, h: 165, rotate: 0, z: 30, locked: false }
     }
@@ -274,6 +275,7 @@ export default function App() {
     if (!pid) return
     const item = {
       id: uid(),
+      source: 'elements',
       x: Math.round((land ? 1123 : 794) / 2 - (spec.w || 120) / 2),
       y: 260,
       w: spec.w || 120,
@@ -292,17 +294,46 @@ export default function App() {
     updateBlock(pid, id, (b) => ({ ...b, box: { ...(b.box || { x: 56, y: 200, w: 680, h: 160, rotate: 0, z: 12 }), ...patch } }), key)
   }, [updateBlock])
 
+  // Tổng hợp dữ liệu động cho "Trang Đáp án GV" trực tiếp từ toàn bộ các trang phiếu học sinh (không bao giờ lệch dữ liệu)
+  const resolvedPages = useMemo(() => {
+    const studentPages = pages.filter((p) => !p.forceAnswer && !p.isAnswerSheet)
+    const derivedBlocks = studentPages.flatMap((sp) =>
+      (sp.blocks || [])
+        .filter((b) => !['selfeval', 'praise', 'footer'].includes(b.type) && !b.hidden)
+        .map((b) => ({
+          ...b,
+          id: `ans_${sp.id}_${b.id}`,
+          _srcPageId: sp.id,
+          _srcBlockId: b.id,
+        })),
+    )
+    return pages.map((pg) =>
+      pg.forceAnswer || pg.isAnswerSheet
+        ? { ...pg, isAnswerSheet: true, blocks: derivedBlocks }
+        : pg,
+    )
+  }, [pages])
+
   const selectedObj = useMemo(() => {
     if (!selected) return null
-    const pg = pages.find((p) => p.id === selected.pageId)
+    const pg = resolvedPages.find((p) => p.id === selected.pageId) || pages.find((p) => p.id === selected.pageId)
     if (!pg) return null
-    if (selected.kind === 'block') {
+    if (selected.kind === 'deco' || selected.kind === 'borderCorner') {
+      return { id: selected.id, kind: 'sticker', style: {}, locked: false, raw: null, pageId: pg.id, decoIndex: selected.index }
+    }
+    if (selected.kind === 'frame') {
+      return { id: 'frame', kind: 'shape', style: {}, locked: false, raw: null, pageId: pg.id }
+    }
+    if (selected.kind === 'header' || selected.kind === 'headerPart') {
+      return { id: selected.id, kind: 'text', style: {}, locked: false, raw: null, pageId: pg.id }
+    }
+    if (selected.kind === 'block' || selected.kind === 'blockPart' || selected.kind === 'blockItem') {
       const b = pg.blocks.find((x) => x.id === selected.id)
-      return b ? { id: b.id, kind: 'block', style: b.style || {}, locked: !!b.box?.locked, raw: b, pageId: pg.id } : null
+      return b ? { id: b.id, kind: 'block', style: b.style || {}, locked: !!b.box?.locked, raw: b, pageId: b._srcPageId || pg.id, targetId: b._srcBlockId || b.id } : null
     }
     const c = (pg.canvasItems || []).find((x) => x.id === selected.id)
     return c ? { id: c.id, kind: c.kind, shape: c.shape, style: c.style || {}, locked: !!c.locked, raw: c, pageId: pg.id } : null
-  }, [selected, pages])
+  }, [selected, pages, resolvedPages])
 
   const handleToolbarStyle = (patch) => {
     if (!selectedObj) return
@@ -343,15 +374,167 @@ export default function App() {
     }
   }, [selected, pages, updatePage])
 
-  const handleDeleteSelected = useCallback(() => {
-    if (!selected) return
-    if (selected.kind === 'block') {
-      updatePage(selected.pageId, (p) => ({ ...p, blocks: p.blocks.filter((b) => b.id !== selected.id) }))
-    } else {
-      updatePage(selected.pageId, (p) => ({ ...p, canvasItems: (p.canvasItems || []).filter((c) => c.id !== selected.id) }))
+  // Hàm xóa thống nhất KHÔNG GIỚI HẠN dùng chung cho phím Delete/Backspace và nút thùng rác trên thanh công cụ
+  const handleDeleteSelected = useCallback((fromKeyboard = false) => {
+    const targets = Array.isArray(selected) ? selected : (selected ? [selected] : [])
+    if (!targets.length) return
+
+    let skippedLocked = 0
+    const deletable = []
+    targets.forEach((sel) => {
+      if (['deco', 'borderCorner', 'frame', 'header', 'headerPart'].includes(sel.kind)) {
+        deletable.push(sel)
+        return
+      }
+      const pg = resolvedPages.find((p) => p.id === sel.pageId) || pages.find((p) => p.id === sel.pageId)
+      if (!pg) return
+      if (['block', 'blockPart', 'blockItem'].includes(sel.kind)) {
+        const b = pg.blocks.find((x) => x.id === sel.id)
+        if (!b) return
+        if (b.box?.locked) { skippedLocked++; return }
+        deletable.push({ ...sel, pageId: b._srcPageId || sel.pageId, id: b._srcBlockId || sel.id })
+      } else {
+        const c = (pg.canvasItems || []).find((x) => x.id === sel.id)
+        if (!c) return
+        if (c.locked) { skippedLocked++; return }
+        deletable.push(sel)
+      }
+    })
+
+    if (skippedLocked > 0 && !deletable.length) {
+      toast('Thành phần đang bị khóa, hãy mở khóa trước khi xóa', 'info', {
+        label: 'Mở khóa ngay',
+        onClick: () => {
+          targets.forEach((sel) => {
+            if (sel.kind === 'block') onUpdateBlockBox(sel.pageId, sel.id, { locked: false })
+            else if (sel.kind === 'canvas') updateCanvasItem(sel.pageId, sel.id, (c) => ({ ...c, locked: false }))
+          })
+          setNotice(null)
+        },
+      })
+      return
     }
+    if (!deletable.length) return
+
+    // Lưu 1 bước vào ngăn xếp Undo/Redo để Ctrl+Z khôi phục nguyên trạng
+    commit((s) => {
+      const decoIndices = new Set(deletable.filter((sel) => sel.kind === 'deco').map((sel) => sel.index))
+      const nextMeta = decoIndices.size
+        ? { ...s.meta, deco: (Array.isArray(s.meta.deco) ? s.meta.deco : [null, null, null, null]).map((d, idx) => (decoIndices.has(idx) ? null : d)) }
+        : s.meta
+
+      const mutateBlock = (b, sel) => {
+        if (sel.kind === 'blockPart') {
+          switch (sel.subId) {
+            case 'badge': return { ...b, hideBadge: true }
+            case 'prompt': return { ...b, hidePrompt: true }
+            case 'icon': return { ...b, icon: null }
+            case 'wordSummary': return { ...b, hideSummary: true }
+            case 'wordSolution': return { ...b, hideSolution: true }
+            case 'evalCard': return b.showPraise === false ? null : { ...b, showEval: false }
+            case 'praiseCard': return b.showEval === false ? null : { ...b, showPraise: false }
+            case 'evalNote': return { ...b, hideEvalNote: true }
+            case 'praiseStars': return { ...b, hideStars: true }
+            case 'prob': return { ...b, prob: null }
+            default: return b
+          }
+        }
+        if (sel.kind === 'blockItem') {
+          if (sel.subId === 'evalLevel') {
+            const prev = Array.isArray(b.hiddenEvalLevels) ? b.hiddenEvalLevels : []
+            return { ...b, hiddenEvalLevels: prev.includes(sel.index) ? prev : [...prev, sel.index] }
+          }
+          if (sel.subId === 'tableQ') {
+            const nextQ = (b.questions || []).filter((_, j) => j !== sel.index)
+            return { ...b, questions: nextQ }
+          }
+          if (sel.subId === 'matchPair') {
+            const left = b.left || []
+            const right = b.right || []
+            if (left.length <= 1) return null
+            const curMap = Array.isArray(b.map) ? b.map : left.map((_, j) => j)
+            const targetRight = curMap[sel.index] ?? sel.index
+            const nextLeft = left.filter((_, j) => j !== sel.index)
+            const nextRight = right.filter((_, j) => j !== targetRight)
+            const nextMap = curMap
+              .filter((_, j) => j !== sel.index)
+              .map((rIdx) => (rIdx > targetRight ? rIdx - 1 : rIdx))
+            return { ...b, left: nextLeft, right: nextRight, map: nextMap }
+          }
+          // Mặc định: xóa 1 phép tính / 1 ý lẻ trong b.items
+          const nextItems = (b.items || []).filter((_, j) => j !== sel.index)
+          return nextItems.length === 0 ? null : { ...b, items: nextItems }
+        }
+        return b
+      }
+
+      return {
+        ...s,
+        meta: nextMeta,
+        pages: s.pages.map((p) => {
+          const pageSels = deletable.filter((sel) => sel.pageId === p.id && sel.kind !== 'deco')
+          if (!pageSels.length) return p
+
+          let nextPage = { ...p }
+          const blockDelIds = new Set(pageSels.filter((sel) => sel.kind === 'block').map((sel) => sel.id))
+          const canvasDelIds = new Set(pageSels.filter((sel) => sel.kind === 'canvas').map((sel) => sel.id))
+          const blockMods = pageSels.filter((sel) => sel.kind === 'blockPart' || sel.kind === 'blockItem')
+
+          if (pageSels.some((sel) => sel.kind === 'header')) nextPage.showHeader = false
+          if (pageSels.some((sel) => sel.kind === 'frame')) nextPage.hideBorder = true
+
+          const addHeaderParts = pageSels.filter((sel) => sel.kind === 'headerPart').map((sel) => sel.subId)
+          if (addHeaderParts.length) {
+            const cur = new Set(Array.isArray(nextPage.hiddenHeaderParts) ? nextPage.hiddenHeaderParts : [])
+            addHeaderParts.forEach((hp) => cur.add(hp))
+            nextPage.hiddenHeaderParts = [...cur]
+          }
+
+          const addBorderCorners = pageSels.filter((sel) => sel.kind === 'borderCorner').map((sel) => sel.index)
+          if (addBorderCorners.length) {
+            const cur = new Set(Array.isArray(nextPage.hiddenBorderCorners) ? nextPage.hiddenBorderCorners : [])
+            addBorderCorners.forEach((ci) => cur.add(ci))
+            nextPage.hiddenBorderCorners = [...cur]
+          }
+
+          const fullDelIds = new Set([...blockDelIds, ...canvasDelIds])
+          if (fullDelIds.size || blockMods.length) {
+            nextPage.blocks = nextPage.blocks
+              .filter((b) => !fullDelIds.has(b.id))
+              .map((b) => {
+                const mods = blockMods.filter((m) => m.id === b.id)
+                if (!mods.length) return b
+                return mods.reduce((acc, m) => (acc ? mutateBlock(acc, m) : null), b)
+              })
+              .filter(Boolean)
+          }
+
+          if (fullDelIds.size) {
+            nextPage.canvasItems = (nextPage.canvasItems || []).filter((c) => !fullDelIds.has(c.id))
+          }
+
+          return nextPage
+        }),
+      }
+    })
+
     setSelected(null)
-  }, [selected, updatePage])
+    if (skippedLocked > 0) {
+      toast('Đối tượng đang bị khóa', 'info')
+    } else if (fromKeyboard) {
+      toast('Đã xóa chi tiết đã chọn (nhấn Ctrl+Z để hoàn tác)', 'info')
+    }
+  }, [selected, pages, resolvedPages, commit, toast])
+
+  const handleSelectOnSheet = useCallback((nextSel) => {
+    if (nextSel) {
+      const ae = document.activeElement
+      if (ae && ae !== document.body && (/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) || ae.isContentEditable)) {
+        ae.blur()
+      }
+    }
+    setSelected(nextSel)
+  }, [])
 
   const handleToggleLock = () => {
     if (!selectedObj) return
@@ -359,16 +542,29 @@ export default function App() {
     else updateCanvasItem(selected.pageId, selected.id, (c) => ({ ...c, locked: !c.locked }))
   }
 
-  // Phím tắt Canva
+  // Phím tắt Canva (toàn cục, an toàn tuyệt đối khi đang gõ văn bản hoặc mở hộp thoại)
   useEffect(() => {
+    const isEditingOrModal = (el) => {
+      if (!el || el.nodeType !== 1) return false
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return true
+      if (el.isContentEditable) return true
+      if (el.closest?.('[contenteditable="true"], [role="dialog"], [aria-modal="true"]')) return true
+      return false
+    }
+
     const h = (e) => {
-      if (e.target.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return
+      // Tuyệt đối không chặn phím hay xóa đối tượng khi đang nhập liệu hoặc mở modal
+      if (isEditingOrModal(e.target) || isEditingOrModal(document.activeElement)) return
       const mod = e.ctrlKey || e.metaKey
       if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? st.redo() : st.undo(); return }
       if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); st.redo(); return }
       if (mod && e.key.toLowerCase() === 'd' && selected) { e.preventDefault(); handleDuplicateSelected(); return }
       if (e.key === 'Escape') { setSelected(null); setExportOpen(false); setVariantOpen(false); return }
-      if ((e.key === 'Delete' || e.key === 'Backspace') && selected) { e.preventDefault(); handleDeleteSelected(); return }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selected) {
+        e.preventDefault()
+        handleDeleteSelected(true)
+        return
+      }
       if (selected && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
         if (selected.kind === 'block' && !freeform) return
         if (selectedObj?.locked) return
@@ -386,26 +582,6 @@ export default function App() {
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
   }, [st, selected, selectedObj, freeform, handleDuplicateSelected, handleDeleteSelected, updateCanvasItem, onUpdateBlockBox])
-
-  // Tổng hợp dữ liệu động cho "Trang Đáp án GV" trực tiếp từ toàn bộ các trang phiếu học sinh (không bao giờ lệch dữ liệu)
-  const resolvedPages = useMemo(() => {
-    const studentPages = pages.filter((p) => !p.forceAnswer && !p.isAnswerSheet)
-    const derivedBlocks = studentPages.flatMap((sp) =>
-      (sp.blocks || [])
-        .filter((b) => !['selfeval', 'praise', 'footer'].includes(b.type) && !b.hidden)
-        .map((b) => ({
-          ...b,
-          id: `ans_${sp.id}_${b.id}`,
-          _srcPageId: sp.id,
-          _srcBlockId: b.id,
-        })),
-    )
-    return pages.map((pg) =>
-      pg.forceAnswer || pg.isAnswerSheet
-        ? { ...pg, isAnswerSheet: true, blocks: derivedBlocks }
-        : pg,
-    )
-  }, [pages])
 
   /* ---------- Chọn trang & Xuất file đa định dạng (PDF / Word .docx / PNG Zalo) ---------- */
   const selectedExportPages = useMemo(() => {
@@ -510,6 +686,12 @@ export default function App() {
       },
       del: (bid) => {
         const { targetPid, targetBid } = resolveTarget(bid)
+        const srcPg = pages.find((p) => p.id === targetPid)
+        const blkObj = srcPg?.blocks.find((b) => b.id === targetBid)
+        if (blkObj?.box?.locked) {
+          toast('Đối tượng đang bị khóa, hãy mở khóa trước khi xóa', 'info')
+          return
+        }
         updatePage(targetPid, (p) => ({ ...p, blocks: p.blocks.filter((b) => b.id !== targetBid) }))
         setSelected((s) => (s?.id === bid || s?.id === targetBid ? null : s))
       },
@@ -838,7 +1020,7 @@ export default function App() {
             onLayer={handleToolbarLayer}
             onDuplicate={handleDuplicateSelected}
             onToggleLock={handleToggleLock}
-            onDelete={handleDeleteSelected}
+            onDelete={() => handleDeleteSelected(false)}
           />
         </ErrorBoundary>
 
@@ -846,13 +1028,24 @@ export default function App() {
           <div role="status" className={`no-print flex items-center justify-between gap-2 px-4 py-2 text-xs font-extrabold ${
             notice.type === 'error' ? 'bg-rose-100 text-rose-900' : notice.type === 'ok' ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'
           }`}>
-            <span>{notice.text}</span>
+            <div className="flex items-center gap-2.5">
+              <span>{notice.text}</span>
+              {notice.action && (
+                <button
+                  type="button"
+                  onClick={notice.action.onClick}
+                  className="cursor-pointer rounded-md bg-blue-600 px-2.5 py-0.5 text-[11px] font-extrabold text-white hover:bg-blue-700"
+                >
+                  {notice.action.label}
+                </button>
+              )}
+            </div>
             <button type="button" onClick={() => setNotice(null)} className="cursor-pointer underline">Đóng</button>
           </div>
         )}
 
         {/* Vùng làm việc Đa trang (Multi-page Document Canvas) */}
-        <div ref={scroller} onMouseDown={() => setSelected(null)} className="preview-scroll min-h-0 flex-1 overflow-auto bg-slate-200 p-6 pb-24">
+        <div ref={scroller} onMouseDown={() => { if (!wasJustTransforming()) setSelected(null) }} className="preview-scroll min-h-0 flex-1 overflow-auto bg-slate-200 p-6 pb-24">
           <ErrorBoundary zone="Khung thiết kế phiếu A4" onRecover={() => setSelected(null)}>
             <div className="zoom-wrap mx-auto w-fit" style={{ zoom }}>
               {resolvedPages.map((pg, idx) => (
@@ -879,7 +1072,9 @@ export default function App() {
                   zoom={zoom}
                   moveMode={freeform}
                   selected={selected}
-                  onSelect={setSelected}
+                  onSelect={handleSelectOnSheet}
+                  onDeleteSelected={handleDeleteSelected}
+                  onToggleLock={handleToggleLock}
                   onUpdateBlockBox={onUpdateBlockBox}
                   onUpdateCanvasItem={updateCanvasItem}
                   registerPageRef={registerPageRef}

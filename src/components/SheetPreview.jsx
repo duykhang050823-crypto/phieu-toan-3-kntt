@@ -4,7 +4,7 @@ import Editable from './Editable'
 import IconSlot from './IconSlot'
 import Movable from './Movable'
 import { BlockShell, isEvalBlock, SheetCtx } from './Blocks'
-import { AlignmentGuides, CanvasBox, CanvasItemContent } from './CanvasLayer'
+import { AlignmentGuides, CanvasBox, CanvasItemContent, wasJustTransforming } from './CanvasLayer'
 import { PAGE_BORDERS, THEMES } from '../lib/themes'
 import { BG_PATTERNS } from '../lib/backgrounds'
 import { GOALS, lessonByNo } from '../data/curriculum'
@@ -82,7 +82,7 @@ export default function SheetPreview({
   meta, page, pageIndex, totalPages, isActive, onActivate,
   setMeta, setOrientation, ctx, onOverflow, onAdd, onFitOnePage, onPushOverflow,
   onMovePage, onDuplicatePage, onDeletePage, onTogglePageHeader, onRenamePage,
-  zoom, moveMode, selected, onSelect, onUpdateBlockBox, onUpdateCanvasItem, registerPageRef,
+  zoom, moveMode, selected, onSelect, onDeleteSelected, onToggleLock, onUpdateBlockBox, onUpdateCanvasItem, registerPageRef,
   printHidden = false, isLastPrintPage = false,
 }) {
   const { blocks = [], canvasItems = [] } = page
@@ -238,8 +238,24 @@ export default function SheetPreview({
     lineStyle: meta.lineStyle || 'dotted',
     zoom,
     moveMode,
-    selectedId: selected?.pageId === page.id ? selected?.id : null,
+    selected: selected?.pageId === page.id ? selected : null,
+    selectedId: selected?.pageId === page.id && selected?.kind === 'block' ? selected?.id : null,
     onSelect: (id, kind) => { onActivate?.(); onSelect(id ? { id, kind, pageId: page.id } : null) },
+    onSelectTarget: (target) => { onActivate?.(); onSelect(target ? { ...target, pageId: page.id } : null) },
+  }
+
+  const hiddenHeaderParts = new Set(Array.isArray(page.hiddenHeaderParts) ? page.hiddenHeaderParts : [])
+  const hiddenBorderCorners = new Set(Array.isArray(page.hiddenBorderCorners) ? page.hiddenBorderCorners : [])
+  const hideBorder = !!page.hideBorder
+  const isSelTarget = (kind, subId, index) =>
+    selected?.pageId === page.id &&
+    selected?.kind === kind &&
+    (subId === undefined || selected?.subId === subId) &&
+    (index === undefined || selected?.index === index)
+  const pickHeaderPart = (subId) => (e) => {
+    e.stopPropagation()
+    onActivate?.()
+    onSelect({ id: `hp_${subId}`, kind: 'headerPart', subId, pageId: page.id })
   }
 
   const hPos = meta.headerPos || {}
@@ -302,7 +318,11 @@ export default function SheetPreview({
         <div
           ref={bindRef}
           data-page-id={page.id}
-          onMouseDown={() => { onActivate?.(); onSelect(null) }}
+          onMouseDown={() => {
+            if (wasJustTransforming()) return
+            onActivate?.()
+            onSelect(null)
+          }}
           className={`sheet font-body ${meta.bw ? 'bw' : ''} ${photocopy ? 'is-photocopy' : ''} ${lineArt ? 'is-lineart' : ''} ${freeform ? 'sheet-freeform' : ''} ${meta.printKeepBg === false ? 'print-no-bg' : ''} ${meta.printEco ? 'print-eco' : ''} ${isActive ? 'ring-2 ring-amber-400/70' : ''}`}
           style={{
             width: land ? '297mm' : '210mm',
@@ -325,23 +345,30 @@ export default function SheetPreview({
 
           <div
             ref={frame}
-            className="frame relative z-10"
+            onMouseDown={(e) => {
+              if (e.target === frame.current) {
+                e.stopPropagation()
+                onActivate?.()
+                onSelect(!hideBorder && cssBorderStyle !== 'none' ? { id: 'frame', kind: 'frame', pageId: page.id } : null)
+              }
+            }}
+            className={`frame relative z-10 ${isSelTarget('frame') ? 'ring-2 ring-blue-500 ring-offset-2' : ''}`}
             style={{
               borderColor: frameBorderColor,
-              borderStyle: cssBorderStyle,
-              borderWidth: `${frameBorderWidth}px`,
+              borderStyle: hideBorder ? 'none' : cssBorderStyle,
+              borderWidth: hideBorder ? 0 : `${frameBorderWidth}px`,
               background: 'transparent',
               minHeight: `calc(${land ? '210mm' : '297mm'} - ${meta.margin * 2}mm)`,
-              ...frameExtraStyle,
+              ...(hideBorder ? {} : frameExtraStyle),
             }}
           >
-            {borderSpec?.innerLine && (
+            {!hideBorder && borderSpec?.innerLine && (
               <div
                 className="pointer-events-none absolute inset-[5px] z-0 rounded-[inherit] border"
                 style={{ borderColor: frameBorderColor, opacity: 0.7 }}
               />
             )}
-            {borderTile && (
+            {!hideBorder && borderTile && (
               <>
                 <div className="pointer-events-none absolute left-6 right-6 top-0.5 z-0 opacity-90"
                   style={{ height: `${borderTile.h}px`, backgroundImage: borderTile.img, backgroundRepeat: 'repeat-x', backgroundPosition: 'center', filter: photocopy ? 'grayscale(1) contrast(1.8)' : undefined }} />
@@ -349,54 +376,120 @@ export default function SheetPreview({
                   style={{ height: `${borderTile.h}px`, backgroundImage: borderTile.img, backgroundRepeat: 'repeat-x', backgroundPosition: 'center', filter: photocopy ? 'grayscale(1) contrast(1.8)' : undefined }} />
               </>
             )}
-            {borderCornerImg && !meta.showDeco && CORNERS.map((pos, i) => (
-              <img
-                key={`bc-${i}`}
-                src={borderCornerImg}
-                alt=""
-                aria-hidden="true"
-                className="pointer-events-none absolute z-15 h-8 w-8 border-0 bg-transparent p-0 shadow-none"
-                style={{
-                  ...pos,
-                  filter: photocopy
-                    ? 'grayscale(1) contrast(1.8) drop-shadow(0 1px 1px rgba(255, 255, 255, 0.9))'
-                    : 'drop-shadow(0 1px 1px rgba(255, 255, 255, 0.85))',
-                }}
-              />
-            ))}
+            {!hideBorder && borderCornerImg && !meta.showDeco && CORNERS.map((pos, i) => {
+              if (hiddenBorderCorners.has(i)) return null
+              const bcSel = isSelTarget('borderCorner', undefined, i)
+              return (
+                <img
+                  key={`bc-${i}`}
+                  src={borderCornerImg}
+                  alt=""
+                  onMouseDown={(e) => {
+                    e.stopPropagation()
+                    onActivate?.()
+                    onSelect({ id: `bc_${i}`, kind: 'borderCorner', index: i, pageId: page.id })
+                  }}
+                  className={`sel-item absolute z-15 h-8 w-8 cursor-pointer border-0 bg-transparent p-0 shadow-none ${bcSel ? 'is-sel' : ''}`}
+                  style={{
+                    ...pos,
+                    filter: photocopy
+                      ? 'grayscale(1) contrast(1.8) drop-shadow(0 1px 1px rgba(255, 255, 255, 0.9))'
+                      : 'drop-shadow(0 1px 1px rgba(255, 255, 255, 0.85))',
+                  }}
+                />
+              )
+            })}
 
-            {meta.showDeco && CORNERS.map((pos, i) => (
-              <span key={i} className="deco" style={pos}>
-                <IconSlot name={safeDeco[i]} onChange={(v) => setDeco(i, v)} size="2.4em" lineArt={lineArt} />
-              </span>
-            ))}
+            {meta.showDeco && CORNERS.map((pos, i) => {
+              if (!safeDeco[i]) return null
+              const decoSel = selected?.kind === 'deco' && selected?.index === i && selected?.pageId === page.id
+              return (
+                <span
+                  key={i}
+                  onMouseDown={(e) => {
+                    e.stopPropagation()
+                    onActivate?.()
+                    onSelect({ id: `deco_${i}`, kind: 'deco', index: i, pageId: page.id })
+                  }}
+                  className={`deco sel-item ${decoSel ? 'is-sel' : ''}`}
+                  style={pos}
+                >
+                  <IconSlot name={safeDeco[i]} onChange={(v) => setDeco(i, v)} size="2.4em" ghost={false} lineArt={lineArt} />
+                </span>
+              )
+            })}
 
             {page.showHeader && (
-              <header className={`relative z-10 mb-3 ${borderTile ? 'mt-3' : ''}`}>
-                <div className="flex flex-wrap items-baseline justify-between gap-x-4 font-semibold">
-                  <Movable pos={hPos.school} onMove={(p) => setHPos('school', p)} zoom={zoom} moveMode={moveMode}>
-                    <span>Trường: <Editable value={meta.school} onCommit={(v) => setMeta({ school: v })} placeholder="………………………………" /></span>
-                  </Movable>
-                  <Movable pos={hPos.date} onMove={(p) => setHPos('date', p)} zoom={zoom} moveMode={moveMode}>
-                    <span><Editable value={meta.date} onCommit={(v) => setMeta({ date: v })} placeholder="Thứ ……, ngày ….. tháng ….. năm ………" /></span>
-                  </Movable>
-                </div>
-                <div className="flex flex-wrap items-baseline gap-x-6 font-semibold">
-                  <Movable pos={hPos.className} onMove={(p) => setHPos('className', p)} zoom={zoom} moveMode={moveMode}>
-                    <span>Lớp: <Editable value={meta.className} onCommit={(v) => setMeta({ className: v })} placeholder="…………" /></span>
-                  </Movable>
-                  <Movable pos={hPos.studentName} onMove={(p) => setHPos('studentName', p)} zoom={zoom} moveMode={moveMode} className="min-w-0 flex-1">
-                    <span>Họ và tên: <Editable value={meta.studentName} onCommit={(v) => setMeta({ studentName: v })} placeholder="………………………………………………" /></span>
-                  </Movable>
-                </div>
-                <Movable pos={hPos.titleBand} onMove={(p) => setHPos('titleBand', p)} zoom={zoom} moveMode={moveMode}>
-                  <div className="title-band">
-                    <div className="font-head text-[1.42em] font-extrabold leading-tight" style={{ color: 'var(--accent)' }}>
-                      <Editable value={meta.title} onCommit={(v) => setMeta({ title: v })} />
-                    </div>
-                    <div className="font-semibold text-slate-700"><Editable value={subtitle} onCommit={(v) => setMeta({ subtitle: v })} /></div>
+              <header
+                onMouseDown={(e) => {
+                  e.stopPropagation()
+                  onActivate?.()
+                  onSelect({ id: 'header', kind: 'header', pageId: page.id })
+                }}
+                className={`sel-item relative z-10 mb-3 rounded-xl ${borderTile && !hideBorder ? 'mt-3' : ''} ${isSelTarget('header') ? 'is-sel' : ''}`}
+              >
+                {(!hiddenHeaderParts.has('school') || !hiddenHeaderParts.has('date')) && (
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 font-semibold">
+                    {!hiddenHeaderParts.has('school') && (
+                      <Movable pos={hPos.school} onMove={(p) => setHPos('school', p)} zoom={zoom} moveMode={moveMode}>
+                        <span onMouseDown={pickHeaderPart('school')} className={`sel-item inline-block px-0.5 ${isSelTarget('headerPart', 'school') ? 'is-sel' : ''}`}>
+                          Trường: <Editable value={meta.school} onCommit={(v) => setMeta({ school: v })} placeholder="………………………………" />
+                        </span>
+                      </Movable>
+                    )}
+                    {!hiddenHeaderParts.has('date') && (
+                      <Movable pos={hPos.date} onMove={(p) => setHPos('date', p)} zoom={zoom} moveMode={moveMode}>
+                        <span onMouseDown={pickHeaderPart('date')} className={`sel-item inline-block px-0.5 ${isSelTarget('headerPart', 'date') ? 'is-sel' : ''}`}>
+                          <Editable value={meta.date} onCommit={(v) => setMeta({ date: v })} placeholder="Thứ ……, ngày ….. tháng ….. năm ………" />
+                        </span>
+                      </Movable>
+                    )}
                   </div>
-                </Movable>
+                )}
+                {(!hiddenHeaderParts.has('className') || !hiddenHeaderParts.has('studentName')) && (
+                  <div className="flex flex-wrap items-baseline gap-x-6 font-semibold">
+                    {!hiddenHeaderParts.has('className') && (
+                      <Movable pos={hPos.className} onMove={(p) => setHPos('className', p)} zoom={zoom} moveMode={moveMode}>
+                        <span onMouseDown={pickHeaderPart('className')} className={`sel-item inline-block px-0.5 ${isSelTarget('headerPart', 'className') ? 'is-sel' : ''}`}>
+                          Lớp: <Editable value={meta.className} onCommit={(v) => setMeta({ className: v })} placeholder="…………" />
+                        </span>
+                      </Movable>
+                    )}
+                    {!hiddenHeaderParts.has('studentName') && (
+                      <Movable pos={hPos.studentName} onMove={(p) => setHPos('studentName', p)} zoom={zoom} moveMode={moveMode} className="min-w-0 flex-1">
+                        <span onMouseDown={pickHeaderPart('studentName')} className={`sel-item inline-block px-0.5 ${isSelTarget('headerPart', 'studentName') ? 'is-sel' : ''}`}>
+                          Họ và tên: <Editable value={meta.studentName} onCommit={(v) => setMeta({ studentName: v })} placeholder="………………………………………………" />
+                        </span>
+                      </Movable>
+                    )}
+                  </div>
+                )}
+                {!hiddenHeaderParts.has('titleBand') && (
+                  <Movable pos={hPos.titleBand} onMove={(p) => setHPos('titleBand', p)} zoom={zoom} moveMode={moveMode}>
+                    <div
+                      onMouseDown={pickHeaderPart('titleBand')}
+                      className={`title-band sel-item ${isSelTarget('headerPart', 'titleBand') ? 'is-sel' : ''}`}
+                    >
+                      {!hiddenHeaderParts.has('title') && (
+                        <div
+                          onMouseDown={pickHeaderPart('title')}
+                          className={`sel-item font-head text-[1.42em] font-extrabold leading-tight ${isSelTarget('headerPart', 'title') ? 'is-sel' : ''}`}
+                          style={{ color: 'var(--accent)' }}
+                        >
+                          <Editable value={meta.title} onCommit={(v) => setMeta({ title: v })} />
+                        </div>
+                      )}
+                      {!hiddenHeaderParts.has('subtitle') && (
+                        <div
+                          onMouseDown={pickHeaderPart('subtitle')}
+                          className={`sel-item font-semibold text-slate-700 ${isSelTarget('headerPart', 'subtitle') ? 'is-sel' : ''}`}
+                        >
+                          <Editable value={subtitle} onCommit={(v) => setMeta({ subtitle: v })} />
+                        </div>
+                      )}
+                    </div>
+                  </Movable>
+                )}
               </header>
             )}
 
@@ -456,6 +549,8 @@ export default function SheetPreview({
                 onSelect={() => { onActivate?.(); onSelect({ id: b.id, kind: 'block', pageId: page.id }) }}
                 onChange={(patch, k) => onUpdateBlockBox(page.id, b.id, patch, k)}
                 onGuides={setGuides}
+                onDelete={() => onDeleteSelected?.(false)}
+                onUnlock={() => onToggleLock?.()}
               >
                 <BlockShell b={b} index={i} exerciseNo={exerciseNos[i]} total={blocks.length} freeform />
               </CanvasBox>
@@ -475,6 +570,8 @@ export default function SheetPreview({
               onSelect={() => { onActivate?.(); onSelect({ id: item.id, kind: 'canvas', pageId: page.id }) }}
               onChange={(patch, k) => onUpdateCanvasItem(page.id, item.id, (c) => ({ ...c, ...patch }), k)}
               onGuides={setGuides}
+              onDelete={() => onDeleteSelected?.(false)}
+              onUnlock={() => onToggleLock?.()}
             >
               <CanvasItemContent
                 item={item}

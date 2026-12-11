@@ -1,5 +1,5 @@
 import React, { useRef } from 'react'
-import { Lock, RotateCw } from 'lucide-react'
+import { Lock, RotateCw, Trash2 } from 'lucide-react'
 import Editable from './Editable'
 import { Icon } from './icons'
 import MathVisualizer from './MathVisualizers'
@@ -56,9 +56,14 @@ function computeSnap(rect, others, sheetW, sheetH) {
   return { x: Math.round(x), y: Math.round(y), guides }
 }
 
+// Cờ dùng chung ngăn sự kiện click/mousedown dư thừa ngay sau khi thả chuột kéo/xoay/đổi cỡ làm mất chọn
+let _lastTransformEndTs = 0
+export const markTransformEnd = () => { _lastTransformEndTs = performance.now() }
+export const wasJustTransforming = () => performance.now() - _lastTransformEndTs < 120
+
 export function CanvasBox({
   item, selected, zoom, sheetW, sheetH, otherRects,
-  onSelect, onChange, onGuides, children,
+  onSelect, onChange, onGuides, onDelete, onUnlock, children,
 }) {
   const boxRef = useRef(null)
 
@@ -66,11 +71,14 @@ export function CanvasBox({
     if (e.button !== 0) return
     if (e.target.isContentEditable || e.target.closest('button, input, select, textarea, .is-editing')) return
     e.stopPropagation()
+    e.preventDefault()
     onSelect()
     if (item.locked) return
     const sx = e.clientX, sy = e.clientY
     const orig = { x: item.x, y: item.y, w: item.w, h: item.h }
+    let moved = false
     const move = (ev) => {
+      if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 2) moved = true
       const nx = orig.x + (ev.clientX - sx) / zoom
       const ny = orig.y + (ev.clientY - sy) / zoom
       const { x, y, guides } = computeSnap({ x: nx, y: ny, w: orig.w, h: orig.h }, otherRects, sheetW, sheetH)
@@ -78,16 +86,23 @@ export function CanvasBox({
       onChange({ x, y }, 'drag')
     }
     const up = () => {
+      if (moved) markTransformEnd()
       onGuides([])
+      onSelect()
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
+      window.removeEventListener('mouseup', up)
     }
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
+    window.addEventListener('mouseup', up)
   }
 
   const startResize = (dir) => (e) => {
     e.stopPropagation(); e.preventDefault()
+    onSelect()
     if (item.locked) return
     const sx = e.clientX, sy = e.clientY
     const orig = { x: item.x, y: item.y, w: item.w, h: item.h }
@@ -95,22 +110,29 @@ export function CanvasBox({
       const dx = (ev.clientX - sx) / zoom
       const dy = (ev.clientY - sy) / zoom
       let { x, y, w, h } = orig
-      if (dir.includes('e')) w = Math.max(40, orig.w + dx)
-      if (dir.includes('s')) h = Math.max(30, orig.h + dy)
-      if (dir.includes('w')) { const nw = Math.max(40, orig.w - dx); x = orig.x + (orig.w - nw); w = nw }
-      if (dir.includes('n')) { const nh = Math.max(30, orig.h - dy); y = orig.y + (orig.h - nh); h = nh }
+      if (dir.includes('e')) w = Math.max(36, orig.w + dx)
+      if (dir.includes('s')) h = Math.max(28, orig.h + dy)
+      if (dir.includes('w')) { const nw = Math.max(36, orig.w - dx); x = orig.x + (orig.w - nw); w = nw }
+      if (dir.includes('n')) { const nh = Math.max(28, orig.h - dy); y = orig.y + (orig.h - nh); h = nh }
       onChange({ x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) }, 'resize')
     }
     const up = () => {
+      markTransformEnd()
+      onSelect()
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
+      window.removeEventListener('mouseup', up)
     }
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
+    window.addEventListener('mouseup', up)
   }
 
   const startRotate = (e) => {
     e.stopPropagation(); e.preventDefault()
+    onSelect()
     if (item.locked || !boxRef.current) return
     const r = boxRef.current.getBoundingClientRect()
     const cx = r.left + r.width / 2
@@ -123,18 +145,26 @@ export function CanvasBox({
       onChange({ rotate: Math.round(deg) }, 'rotate')
     }
     const up = () => {
+      markTransformEnd()
+      onSelect()
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
+      window.removeEventListener('mouseup', up)
     }
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
+    window.addEventListener('mouseup', up)
   }
 
   return (
     <div
       ref={boxRef}
       onPointerDown={startDrag}
-      className={`canvas-box ${selected ? 'canvas-selected' : ''} ${item.locked ? 'cursor-default' : 'cursor-move'}`}
+      onMouseDown={(e) => { e.stopPropagation(); onSelect() }}
+      onClick={(e) => e.stopPropagation()}
+      className={`canvas-box select-none ${selected ? 'canvas-selected' : 'hover:outline hover:outline-[1.5px] hover:outline-dashed hover:outline-blue-400/70'} ${item.locked ? 'cursor-default' : 'cursor-move'}`}
       style={{
         position: 'absolute',
         left: `${item.x}px`,
@@ -143,7 +173,9 @@ export function CanvasBox({
         height: item.autoHeight ? 'auto' : `${item.h}px`,
         minHeight: item.autoHeight ? `${item.h}px` : undefined,
         transform: item.rotate ? `rotate(${item.rotate}deg)` : undefined,
-        zIndex: item.z ?? 15,
+        transformOrigin: 'center center',
+        touchAction: 'none',
+        zIndex: Math.max(25, item.z ?? 25),
       }}
     >
       {children}
@@ -151,9 +183,16 @@ export function CanvasBox({
       {selected && (
         <div className="no-print pointer-events-none absolute inset-0 rounded border-2 border-blue-500">
           {item.locked ? (
-            <span className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-white shadow">
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => { e.stopPropagation(); onUnlock?.() }}
+              title="Đang bị khóa — bấm để mở khóa"
+              aria-label="Mở khóa đối tượng"
+              className="pointer-events-auto absolute -right-2.5 -top-2.5 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-blue-600 text-white shadow hover:bg-blue-700"
+            >
               <Lock size={11} />
-            </span>
+            </button>
           ) : (
             <>
               {HANDLES.map((h) => (
@@ -163,6 +202,18 @@ export function CanvasBox({
                   className={`pointer-events-auto absolute h-3 w-3 rounded-full border-2 border-blue-600 bg-white shadow ${h.cls}`}
                 />
               ))}
+              {onDelete && (
+                <button
+                  type="button"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => { e.stopPropagation(); onDelete() }}
+                  title="Xóa (Delete / Backspace)"
+                  aria-label="Xóa (Delete / Backspace)"
+                  className="pointer-events-auto absolute -right-2.5 -top-8 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-rose-500 bg-rose-600 text-white shadow hover:bg-rose-700"
+                >
+                  <Trash2 size={12} />
+                </button>
+              )}
               <button
                 type="button"
                 onPointerDown={startRotate}

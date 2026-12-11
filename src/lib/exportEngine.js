@@ -22,32 +22,35 @@ const p = (children, opts = {}) => new Paragraph({
   indent: opts.indent ? { left: opts.indent } : undefined,
 })
 
-function buildHeaderDocx(meta) {
+function buildHeaderDocx(meta, hiddenHeaderParts = []) {
+  const hidden = new Set(Array.isArray(hiddenHeaderParts) ? hiddenHeaderParts : [])
   const lesson = lessonByNo(meta.lessonNo)
   const goal = GOALS.find((g) => g.id === meta.goal)?.label || ''
   const subtitle = meta.subtitle ?? `Bài ${lesson.no}: ${lesson.title} · ${goal}`
-  return [
-    new Table({
-      width: { size: 100, type: WidthType.PERCENTAGE },
-      borders: NO_BORDERS,
-      rows: [
-        new TableRow({
-          children: [
-            new TableCell({ borders: NO_BORDERS, width: { size: 55, type: WidthType.PERCENTAGE }, children: [p(`Trường: ${meta.school || '………………………………'}`, { size: 24, bold: true })] }),
-            new TableCell({ borders: NO_BORDERS, width: { size: 45, type: WidthType.PERCENTAGE }, children: [p(meta.date || 'Thứ ……, ngày ….. tháng ….. năm ………', { size: 24, align: AlignmentType.RIGHT })] }),
-          ],
-        }),
-        new TableRow({
-          children: [
-            new TableCell({ borders: NO_BORDERS, children: [p(`Lớp: ${meta.className || '…………'}`, { size: 24, bold: true })] }),
-            new TableCell({ borders: NO_BORDERS, children: [p(`Họ và tên: ${meta.studentName || '…………………………………………'}`, { size: 24, bold: true })] }),
-          ],
-        }),
+  const rows = []
+  if (!hidden.has('school') || !hidden.has('date')) {
+    rows.push(new TableRow({
+      children: [
+        new TableCell({ borders: NO_BORDERS, width: { size: 55, type: WidthType.PERCENTAGE }, children: [p(hidden.has('school') ? '' : `Trường: ${meta.school || '………………………………'}`, { size: 24, bold: true })] }),
+        new TableCell({ borders: NO_BORDERS, width: { size: 45, type: WidthType.PERCENTAGE }, children: [p(hidden.has('date') ? '' : (meta.date || 'Thứ ……, ngày ….. tháng ….. năm ………'), { size: 24, align: AlignmentType.RIGHT })] }),
       ],
-    }),
-    p([run(meta.title || 'PHIẾU HỌC TẬP – TOÁN 3', { size: 34, bold: true, color: '1E3A8A' })], { align: AlignmentType.CENTER, before: 140, after: 40 }),
-    p([run(subtitle, { size: 26, bold: true, color: '334155' })], { align: AlignmentType.CENTER, before: 0, after: 180 }),
-  ]
+    }))
+  }
+  if (!hidden.has('className') || !hidden.has('studentName')) {
+    rows.push(new TableRow({
+      children: [
+        new TableCell({ borders: NO_BORDERS, children: [p(hidden.has('className') ? '' : `Lớp: ${meta.className || '…………'}`, { size: 24, bold: true })] }),
+        new TableCell({ borders: NO_BORDERS, children: [p(hidden.has('studentName') ? '' : `Họ và tên: ${meta.studentName || '…………………………………………'}`, { size: 24, bold: true })] }),
+      ],
+    }))
+  }
+  const out = []
+  if (rows.length) out.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, borders: NO_BORDERS, rows }))
+  if (!hidden.has('titleBand')) {
+    if (!hidden.has('title')) out.push(p([run(meta.title || 'PHIẾU HỌC TẬP – TOÁN 3', { size: 34, bold: true, color: '1E3A8A' })], { align: AlignmentType.CENTER, before: 140, after: 40 }))
+    if (!hidden.has('subtitle')) out.push(p([run(subtitle, { size: 26, bold: true, color: '334155' })], { align: AlignmentType.CENTER, before: 0, after: 180 }))
+  }
+  return out
 }
 
 function buildBlockDocx(b, exNo, showAns) {
@@ -55,8 +58,11 @@ function buildBlockDocx(b, exNo, showAns) {
   const isEval = ['selfeval', 'praise', 'footer'].includes(b.type)
   if (b.hidden) return out
 
-  if (!isEval) {
-    out.push(p([run(`Bài ${exNo}. `, { bold: true, size: 26, color: '0F766E' }), run(b.prompt || '', { bold: true, size: 26 })], { before: 160, after: 80 }))
+  if (!isEval && (!b.hideBadge || !b.hidePrompt)) {
+    const runs = []
+    if (!b.hideBadge) runs.push(run(`Bài ${exNo}. `, { bold: true, size: 26, color: '0F766E' }))
+    if (!b.hidePrompt) runs.push(run(b.prompt || '', { bold: true, size: 26 }))
+    out.push(p(runs, { before: 160, after: 80 }))
   }
 
   if (b.type === 'fill') {
@@ -219,15 +225,15 @@ function buildBlockDocx(b, exNo, showAns) {
       else solChildren.push(p('…………………………………………………………………………', { align: AlignmentType.CENTER, size: 24, color: '94A3B8' }))
     }
 
-    out.push(new Table({
-      width: { size: 100, type: WidthType.PERCENTAGE },
-      rows: [new TableRow({
-        children: [
-          new TableCell({ borders: BOX_BORDERS, width: { size: 38, type: WidthType.PERCENTAGE }, children: sumChildren }),
-          new TableCell({ borders: BOX_BORDERS, width: { size: 62, type: WidthType.PERCENTAGE }, children: solChildren }),
-        ],
-      })],
-    }))
+    const wordCols = []
+    if (!b.hideSummary) wordCols.push(new TableCell({ borders: BOX_BORDERS, width: { size: b.hideSolution ? 100 : 38, type: WidthType.PERCENTAGE }, children: sumChildren }))
+    if (!b.hideSolution) wordCols.push(new TableCell({ borders: BOX_BORDERS, width: { size: b.hideSummary ? 100 : 62, type: WidthType.PERCENTAGE }, children: solChildren }))
+    if (wordCols.length) {
+      out.push(new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        rows: [new TableRow({ children: wordCols })],
+      }))
+    }
   } else if (b.type === 'chain') {
     const vals = [evalExpr(b.start)]
     const parts = [`[ ${b.start} ]`]
@@ -278,20 +284,25 @@ function buildBlockDocx(b, exNo, showAns) {
     out.push(p(b.question || '', { size: 26 }))
     out.push(p((b.options || []).map((o, i) => `${o.key}. ${o.text}${showAns && b.correct === i ? ' (✓)' : ''}`).join('       '), { size: 26, bold: true }))
   } else if (isEval) {
+    const hiddenLv = Array.isArray(b.hiddenEvalLevels) ? b.hiddenEvalLevels : []
+    const lvText = [
+      ['excellent', '☐ Hoàn thành xuất sắc'],
+      ['good', '☐ Làm tốt'],
+      ['practice', '☐ Cần ôn lại'],
+    ].filter(([k]) => !hiddenLv.includes(k)).map(([, l]) => l).join('    ')
+    const evalChildren = [p(b.evalTitle || b.prompt || 'Góc tự đánh giá & Chinh phục', { bold: true, align: AlignmentType.CENTER, size: 24 })]
+    if (lvText) evalChildren.push(p(lvText, { align: AlignmentType.CENTER, size: 20 }))
+    if (!b.hideEvalNote) evalChildren.push(p(b.evalNote || 'Bài em thấy thú vị nhất / cần hỏi thêm: …………………………', { align: AlignmentType.LEFT, size: 20, italic: true }))
     const evalCell = new TableCell({
       borders: BOX_BORDERS,
       width: { size: 50, type: WidthType.PERCENTAGE },
-      children: [
-        p(b.evalTitle || b.prompt || 'Góc tự đánh giá & Chinh phục', { bold: true, align: AlignmentType.CENTER, size: 24 }),
-        p('☐ Hoàn thành xuất sắc    ☐ Làm tốt    ☐ Cần ôn lại', { align: AlignmentType.CENTER, size: 20 }),
-        p(b.evalNote || 'Bài em thấy thú vị nhất / cần hỏi thêm: …………………………', { align: AlignmentType.LEFT, size: 20, italic: true }),
-      ],
+      children: evalChildren,
     })
     const praiseCell = new TableCell({
       borders: BOX_BORDERS,
       width: { size: 50, type: WidthType.PERCENTAGE },
       children: [
-        p(`${b.praiseTitle || b.prompt || 'Lời nhận xét của thầy/cô'}   ★★★★★`, { bold: true, size: 24 }),
+        p(`${b.praiseTitle || b.prompt || 'Lời nhận xét của thầy/cô'}${b.hideStars ? '' : '   ★★★★★'}`, { bold: true, size: 24 }),
         p(b.praise || '……………………………………………………………………', { size: 24 }),
         p('……………………………………………………………………', { size: 24 }),
       ],
@@ -313,7 +324,7 @@ export async function exportToDocx(sheet, showAnsGlobal, pageNumbers = null) {
 
   pages.forEach((pg, pIdx) => {
     if (pIdx > 0) children.push(new Paragraph({ children: [new PageBreak()] }))
-    if (pg.showHeader) children.push(...buildHeaderDocx(meta))
+    if (pg.showHeader) children.push(...buildHeaderDocx(meta, pg.hiddenHeaderParts))
     const showAns = !!showAnsGlobal
     let exNo = 0
     ;(pg.blocks || []).forEach((b) => {

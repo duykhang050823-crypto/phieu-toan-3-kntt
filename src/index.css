@@ -86,6 +86,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .block-shell:hover, .block-shell:focus-within { border-color: #f59e0b; background: rgba(254, 243, 199, .2); }
 .block-shell.is-selected { border-color: #2563eb !important; box-shadow: 0 0 0 2px rgba(37, 99, 235, .15); }
 .block-shell.drop-over { border-color: #2563eb; background: rgba(219, 234, 254, .5); }
+.sel-item { border-radius: 0.4em; transition: outline-color 120ms ease, background-color 120ms ease; }
+.sel-item:hover { outline: 1.5px dashed rgba(37, 99, 235, .45); outline-offset: 2px; }
+.sel-item.is-sel { outline: 2px dashed #2563eb !important; outline-offset: 2px; background: rgba(219, 234, 254, .28) !important; }
 .block-tools {
   position: absolute; right: 0.4em; top: -1.65em; z-index: 30; display: none; align-items: center; gap: 2px;
   background: #fff; border: 1px solid #cbd5e1; border-radius: 0.6em; padding: 3px 4px; box-shadow: 0 4px 14px rgba(0, 0, 0, .15);
@@ -188,10 +191,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .sheet { box-shadow: none !important; margin: 0 !important; height: 296mm !important; min-height: 296mm !important; overflow: hidden !important; }
   .land .sheet { height: 209mm !important; min-height: 209mm !important; }
   .block-shell, .block-shell:hover, .block-shell.is-selected { border-color: transparent !important; box-shadow: none !important; background: transparent !important; }
+  .sel-item, .sel-item:hover, .sel-item.is-sel { outline: none !important; background: transparent !important; box-shadow: none !important; }
   .block-tools { display: none !important; }
   .editable:hover, .editable.is-editing { background: transparent !important; box-shadow: none !important; }
   .icon-slot:hover { background: transparent !important; }
-  .movable-item { box-shadow: none !important; outline: none !important; }
+  .movable-item, .canvas-box { box-shadow: none !important; outline: none !important; }
   .block-shell { break-inside: avoid; page-break-inside: avoid; }
 
   /* Tắt giữ màu nền khi in */
