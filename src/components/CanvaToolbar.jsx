@@ -5,6 +5,7 @@ import {
 } from 'lucide-react'
 
 const FONTS = [
+  ['"Be Vietnam Pro", Nunito, sans-serif', 'Be Vietnam Pro'],
   ['Nunito, sans-serif', 'Nunito'],
   ['Quicksand, sans-serif', 'Quicksand'],
   ['"Baloo 2", sans-serif', 'Baloo 2'],
@@ -27,8 +28,8 @@ const IBtn = ({ active, title, onClick, children, danger }) => (
     onClick={onClick}
     className={`flex h-8 w-8 flex-none cursor-pointer items-center justify-center rounded-lg border text-sm font-bold transition-colors ${
       danger ? 'border-transparent text-rose-600 hover:bg-rose-50'
-      : active ? 'border-blue-600 bg-blue-100 text-blue-800'
-      : 'border-transparent text-slate-700 hover:bg-slate-100'
+      : active ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
+      : 'border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900'
     }`}
   >
     {children}
@@ -55,9 +56,12 @@ export default function CanvaToolbar({ selected, onStyle, onLayer, onDuplicate, 
   const fs = style.fontSize || 13
 
   return (
-    <div className="no-print flex h-12 flex-none items-center gap-1 overflow-visible border-b border-blue-200 bg-blue-50/80 px-3 text-xs">
-      <span className="mr-1 flex-none rounded-md bg-blue-700 px-2 py-1 text-[11px] font-extrabold text-white">
-        {kind === 'block' ? 'Khối bài tập' : kind === 'text' ? 'Văn bản' : kind === 'sticker' ? 'Sticker' : kind === 'image' ? 'Hình ảnh' : 'Hình khối'}
+    <div
+      data-html2canvas-ignore="true"
+      className="no-print print:hidden flex h-11 flex-none items-center gap-1 overflow-visible border-b border-slate-200/90 bg-white/95 px-3.5 text-xs backdrop-blur-sm"
+    >
+      <span className="mr-1.5 flex-none rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-700 ring-1 ring-indigo-200/80">
+        {kind === 'block' ? 'Khối bài tập' : kind === 'text' ? 'Văn bản' : kind === 'sticker' || kind === 'g3sticker' ? 'Sticker' : kind === 'g3frame' ? 'Khung SVG' : kind === 'image' ? 'Hình ảnh' : 'Thành phần'}
       </span>
 
       {hasText && (

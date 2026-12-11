@@ -435,7 +435,7 @@ export async function exportPagesToPng(pageItems, lessonNo) {
     .map((item, idx) => (item && item.el ? { el: item.el, pageNo: item.pageNo ?? idx + 1 } : { el: item, pageNo: idx + 1 }))
     .filter((item) => Boolean(item.el))
   if (!normalized.length) throw new Error('Không tìm thấy trang phiếu để xuất ảnh.')
-  const filter = (node) => !(node?.classList && node.classList.contains('no-print'))
+  const filter = (node) => !(node?.classList && node.classList.contains('no-print')) && !(node?.getAttribute && node.getAttribute('data-html2canvas-ignore') === 'true')
 
   for (let i = 0; i < normalized.length; i++) {
     const { el, pageNo } = normalized[i]

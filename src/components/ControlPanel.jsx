@@ -22,17 +22,17 @@ const TABS = [
 ]
 const VALID_TAB_IDS = new Set(TABS.map((t) => t.id))
 
-const label = 'mb-1 block text-xs font-extrabold uppercase tracking-wide text-slate-500'
-const field = 'min-h-[42px] w-full cursor-pointer rounded-xl border-2 border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 hover:border-amber-300'
-const pill = (on) => `min-h-[40px] flex-1 cursor-pointer rounded-xl border-2 px-2 text-xs font-extrabold transition-colors ${on ? 'border-amber-500 bg-amber-100 text-amber-900' : 'border-slate-200 bg-white text-slate-600 hover:border-amber-300'}`
+const label = 'mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-400'
+const field = 'h-10 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 transition-colors hover:border-indigo-300 focus:border-indigo-500'
+const pill = (on) => `h-9 flex-1 cursor-pointer rounded-xl border px-2.5 text-xs font-bold transition-all ${on ? 'border-indigo-500 bg-indigo-50 text-indigo-700 shadow-xs' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900'}`
 
 function Slider({ id, text, value, min, max, step = 1, unit, onChange }) {
   return (
     <div className="mb-3">
-      <label htmlFor={id} className="mb-1 flex justify-between text-xs font-bold text-slate-700">
-        <span>{text}</span><span className="text-amber-700">{value}{unit}</span>
+      <label htmlFor={id} className="mb-1 flex justify-between text-xs font-semibold text-slate-600">
+        <span>{text}</span><span className="font-bold text-indigo-600">{value}{unit}</span>
       </label>
-      <input id={id} type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="h-5 w-full cursor-pointer accent-amber-500" />
+      <input id={id} type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="h-5 w-full cursor-pointer accent-indigo-600" />
     </div>
   )
 }
@@ -106,8 +106,8 @@ export default function ControlPanel({
 
   return (
     <div className="flex h-full">
-      {/* Thanh Icon dọc màu tối kiểu Canva — luôn hiển thị cố định */}
-      <nav aria-label="Danh mục công cụ" className="z-20 flex w-[74px] flex-none flex-col items-center gap-1 border-r border-slate-800 bg-slate-900 py-3 text-slate-300">
+      {/* Thanh Icon dọc chuẩn Studio — nền trắng sạch, thanh chỉ báo Indigo tinh tế */}
+      <nav aria-label="Danh mục công cụ" className="z-20 flex w-[74px] flex-none flex-col items-center gap-1.5 border-r border-slate-200/90 bg-white py-3 text-slate-500">
         {TABS.map(({ id, label: lb, icon: I }) => {
           const on = tab === id
           return (
@@ -116,15 +116,18 @@ export default function ControlPanel({
               type="button"
               title={drawerOpen && on ? `${lb} (bấm lại để thu gọn)` : lb}
               onClick={() => handleRailClick(id)}
-              className={`flex w-[62px] cursor-pointer flex-col items-center gap-1 rounded-xl px-1 py-2.5 text-[10px] font-bold transition-colors ${
+              className={`relative flex w-[60px] cursor-pointer flex-col items-center gap-1 rounded-xl px-1 py-2.5 text-[10px] font-bold transition-all ${
                 on && drawerOpen
-                  ? 'bg-amber-500 text-white shadow'
+                  ? 'bg-indigo-50 text-indigo-700'
                   : on && !drawerOpen
-                    ? 'bg-slate-800 text-amber-400 hover:bg-slate-700 hover:text-amber-300'
-                    : 'hover:bg-slate-800 hover:text-white'
+                    ? 'bg-slate-100 text-indigo-600 hover:bg-indigo-50/70'
+                    : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
-              <I size={19} />
+              {on && (
+                <span className="absolute -left-[7px] top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-r-full bg-indigo-600" />
+              )}
+              <I size={19} strokeWidth={on ? 2.2 : 1.8} />
               <span className="text-center leading-tight">{lb}</span>
             </button>
           )
@@ -135,7 +138,7 @@ export default function ControlPanel({
       <div
         aria-hidden={!drawerOpen}
         style={{ width: drawerOpen ? `${drawerWidth}px` : '0px' }}
-        className={`min-w-0 flex-none overflow-hidden bg-slate-50 ${isResizing ? '' : 'transition-[width] duration-200 ease-out'}`}
+        className={`min-w-0 flex-none overflow-hidden bg-[#F8FAFC] ${isResizing ? '' : 'transition-[width] duration-200 ease-out'}`}
       >
         <div style={{ width: `${drawerWidth}px` }} className="thin-scroll h-full overflow-y-auto p-3.5">
         {tab === 'sgk' && (

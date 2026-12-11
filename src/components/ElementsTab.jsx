@@ -89,7 +89,7 @@ export default function ElementsTab({ onAdd, onAddCanvas }) {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Tìm thành phần (vd: chia, la ma, dong ho, robot)…"
           aria-label="Tìm thành phần Toán 3"
-          className="h-9 w-full rounded-xl border-2 border-slate-200 bg-white pl-8 pr-8 text-xs font-semibold text-slate-800 focus:border-blue-500"
+          className="h-9 w-full rounded-xl border border-slate-200 bg-white pl-8 pr-8 text-xs font-medium text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors placeholder:text-slate-400 hover:border-slate-300 focus:border-indigo-500"
         />
         {query && (
           <button
@@ -103,8 +103,8 @@ export default function ElementsTab({ onAdd, onAddCanvas }) {
         )}
       </div>
 
-      {/* 4 Sub-tabs lọc nhanh */}
-      <div className="grid grid-cols-2 gap-1.5">
+      {/* 4 Sub-tabs lọc nhanh chuẩn Studio */}
+      <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200/80 bg-slate-100/70 p-1">
         {SUB_TABS.map(({ id, label, icon: I }) => {
           const on = subTab === id
           return (
@@ -112,8 +112,10 @@ export default function ElementsTab({ onAdd, onAddCanvas }) {
               key={id}
               type="button"
               onClick={() => setSubTab(id)}
-              className={`flex min-h-[36px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 px-2 text-[11px] font-extrabold transition-colors ${
-                on ? 'border-blue-600 bg-blue-600 text-white shadow-xs' : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:bg-blue-50'
+              className={`flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 text-[11px] font-bold transition-all ${
+                on
+                  ? 'bg-white text-indigo-700 shadow-xs ring-1 ring-slate-200/80'
+                  : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
               }`}
             >
               <I size={13} />
@@ -126,35 +128,38 @@ export default function ElementsTab({ onAdd, onAddCanvas }) {
       {/* TAB 1: KHỐI TOÁN 3 – KNTT (12 KHỐI SƯ PHẠM + ĐÁNH GIÁ) */}
       {subTab === 'math3' && (
         <div className="flex flex-col gap-3">
-          <div className="rounded-2xl border border-blue-200 bg-blue-50/50 p-3 shadow-xs">
-            <div className="mb-1.5 font-head text-sm font-extrabold text-blue-950">12 Khối sư phạm Toán 3 – KNTT</div>
-            <p className="mb-2 text-[11px] font-semibold text-blue-900/75">Bấm để chèn thẳng lên A4 · Tự đồng bộ Đáp án GV &amp; In Đen Trắng</p>
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-3 shadow-xs">
+            <div className="mb-1 flex items-center justify-between">
+              <span className="text-xs font-extrabold tracking-tight text-slate-900">12 Khối sư phạm Toán 3 – KNTT</span>
+              <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">SGK</span>
+            </div>
+            <p className="mb-2.5 text-[11px] font-medium text-slate-500">Bấm chèn thẳng lên A4 · Tự đồng bộ Đáp án GV &amp; In Đen Trắng</p>
             <div className="flex flex-col gap-1.5">
               {filteredPed.map((item) => (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => insertPed(item)}
-                  className="flex cursor-pointer flex-col rounded-xl border border-blue-200 bg-white px-2.5 py-2 text-left transition-colors hover:border-blue-500 hover:bg-blue-50"
+                  className="group flex cursor-pointer flex-col rounded-xl border border-slate-200/80 bg-slate-50/50 px-2.5 py-2 text-left transition-all hover:-translate-y-0.5 hover:border-indigo-300 hover:bg-white hover:shadow-sm"
                 >
-                  <span className="text-xs font-extrabold text-slate-900">+ {item.label}</span>
-                  <span className="text-[10px] font-semibold text-slate-500">{item.desc}</span>
+                  <span className="text-xs font-bold text-slate-800 group-hover:text-indigo-700">+ {item.label}</span>
+                  <span className="text-[10.5px] font-medium text-slate-500">{item.desc}</span>
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-3 shadow-xs">
-            <div className="mb-1.5 font-head text-sm font-extrabold text-amber-950">Đánh giá &amp; Khen thưởng Lớp 3</div>
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-3 shadow-xs">
+            <div className="mb-2 text-xs font-extrabold tracking-tight text-slate-900">Đánh giá &amp; Khen thưởng Lớp 3</div>
             <div className="flex flex-col gap-1.5">
-              <button type="button" onClick={() => onAdd('selfeval')} className="flex min-h-[36px] cursor-pointer items-center justify-between rounded-xl border border-amber-200 bg-white px-2.5 text-xs font-bold text-slate-800 hover:bg-amber-50">
-                <span>+ Góc tự đánh giá &amp; Chinh phục</span><span className="text-[10px] text-slate-500">3 mức</span>
+              <button type="button" onClick={() => onAdd('selfeval')} className="flex h-9 cursor-pointer items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/50 px-2.5 text-xs font-semibold text-slate-800 transition-all hover:border-indigo-300 hover:bg-white hover:shadow-xs">
+                <span>+ Góc tự đánh giá &amp; Chinh phục</span><span className="text-[10px] font-semibold text-slate-400">3 mức</span>
               </button>
-              <button type="button" onClick={() => onAdd('praise')} className="flex min-h-[36px] cursor-pointer items-center justify-between rounded-xl border border-amber-200 bg-white px-2.5 text-xs font-bold text-slate-800 hover:bg-amber-50">
-                <span>+ Lời nhận xét của thầy/cô</span><span className="text-[10px] text-slate-500">5 sao</span>
+              <button type="button" onClick={() => onAdd('praise')} className="flex h-9 cursor-pointer items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/50 px-2.5 text-xs font-semibold text-slate-800 transition-all hover:border-indigo-300 hover:bg-white hover:shadow-xs">
+                <span>+ Lời nhận xét của thầy/cô</span><span className="text-[10px] font-semibold text-slate-400">5 sao</span>
               </button>
-              <button type="button" onClick={() => onAdd('footer')} className="flex min-h-[36px] cursor-pointer items-center justify-between rounded-xl border border-amber-300 bg-amber-100/80 px-2.5 text-xs font-extrabold text-amber-950 hover:bg-amber-100">
-                <span>+ Cụm chân trang đầy đủ</span><span className="text-[10px] text-amber-800">Cả 2 khung</span>
+              <button type="button" onClick={() => onAdd('footer')} className="flex h-9 cursor-pointer items-center justify-between rounded-xl border border-indigo-200 bg-indigo-50/70 px-2.5 text-xs font-bold text-indigo-800 transition-all hover:border-indigo-300 hover:bg-indigo-100/70">
+                <span>+ Cụm chân trang đầy đủ</span><span className="text-[10px] font-bold text-indigo-600">Cả 2 khung</span>
               </button>
             </div>
           </div>
@@ -164,29 +169,32 @@ export default function ElementsTab({ onAdd, onAddCanvas }) {
       {/* TAB 2: 10 DẠNG BÀI TẬP SINH ĐỘNG MỚI + CƠ BẢN */}
       {subTab === 'games' && (
         <div className="flex flex-col gap-3">
-          <div className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-3 shadow-xs">
-            <div className="mb-1.5 font-head text-sm font-extrabold text-indigo-950">10 Dạng bài tập tư duy Lớp 3 ✨</div>
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-3 shadow-xs">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-xs font-extrabold tracking-tight text-slate-900">10 Dạng bài tập tư duy Lớp 3</span>
+              <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-bold text-violet-700">Mới</span>
+            </div>
             <div className="flex flex-col gap-1.5">
               {filteredGames.map((g) => (
                 <button
                   key={g.id}
                   type="button"
                   onClick={() => onAdd(g.id)}
-                  className="flex cursor-pointer flex-col rounded-xl border border-indigo-200 bg-white px-2.5 py-2 text-left transition-colors hover:border-indigo-500 hover:bg-indigo-50"
+                  className="group flex cursor-pointer flex-col rounded-xl border border-slate-200/80 bg-slate-50/50 px-2.5 py-2 text-left transition-all hover:-translate-y-0.5 hover:border-violet-300 hover:bg-white hover:shadow-sm"
                 >
-                  <span className="text-xs font-extrabold text-indigo-950">+ {g.label}</span>
-                  <span className="text-[10px] font-semibold text-slate-500">{g.desc}</span>
+                  <span className="text-xs font-bold text-slate-800 group-hover:text-violet-700">+ {g.label}</span>
+                  <span className="text-[10.5px] font-medium text-slate-500">{g.desc}</span>
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-xs">
-            <div className="mb-1.5 font-head text-xs font-extrabold uppercase text-slate-500">Dạng SGK &amp; Trò chơi mở rộng</div>
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-3 shadow-xs">
+            <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">Dạng SGK &amp; Trò chơi mở rộng</div>
             <div className="grid grid-cols-2 gap-1.5">
               {[...ADD_TYPES_CLASSIC, ...ADD_TYPES_NEW].map(([t, l]) => (
                 <button key={t} type="button" onClick={() => onAdd(t)}
-                  className="min-h-[34px] cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-2 text-left text-[11px] font-bold text-slate-700 hover:border-amber-400 hover:bg-amber-50">
+                  className="min-h-[34px] cursor-pointer rounded-xl border border-slate-200/80 bg-slate-50/60 px-2 text-left text-[11px] font-semibold text-slate-700 transition-all hover:border-indigo-300 hover:bg-white hover:text-indigo-700 hover:shadow-xs">
                   + {l}
                 </button>
               ))}
@@ -202,18 +210,18 @@ export default function ElementsTab({ onAdd, onAddCanvas }) {
             const list = filteredFrames.filter((f) => f.group === grp.id)
             if (!list.length) return null
             return (
-              <div key={grp.id} className="rounded-2xl border border-slate-200 bg-white p-3 shadow-xs">
-                <div className="mb-2 font-head text-xs font-extrabold uppercase tracking-wide text-slate-600">{grp.label}</div>
+              <div key={grp.id} className="rounded-2xl border border-slate-200/90 bg-white p-3 shadow-xs">
+                <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">{grp.label}</div>
                 <div className="grid grid-cols-2 gap-1.5">
                   {list.map((fr) => (
                     <button
                       key={fr.id}
                       type="button"
                       onClick={() => onAddCanvas({ kind: 'g3frame', frameId: fr.id, w: fr.w, h: fr.h, text: fr.text })}
-                      className="flex min-h-[44px] cursor-pointer flex-col justify-center rounded-xl border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-left hover:border-blue-400 hover:bg-blue-50"
+                      className="group flex min-h-[48px] cursor-pointer flex-col justify-center rounded-xl border border-slate-200/80 bg-slate-50/60 px-2.5 py-1.5 text-left transition-all hover:-translate-y-0.5 hover:border-indigo-300 hover:bg-white hover:shadow-sm"
                     >
-                      <span className="text-[11px] font-extrabold leading-tight text-slate-800">+ {fr.label}</span>
-                      <span className="mt-0.5 truncate text-[9.5px] font-semibold text-slate-500">{fr.desc}</span>
+                      <span className="text-[11px] font-bold leading-tight text-slate-800 group-hover:text-indigo-700">+ {fr.label}</span>
+                      <span className="mt-0.5 truncate text-[9.5px] font-medium text-slate-500">{fr.desc}</span>
                     </button>
                   ))}
                 </div>
@@ -221,9 +229,9 @@ export default function ElementsTab({ onAdd, onAddCanvas }) {
             )
           })}
 
-          <div className="rounded-2xl border border-sky-200 bg-sky-50/60 p-3 shadow-xs">
-            <div className="mb-1.5 font-head text-xs font-extrabold uppercase text-sky-900">Kí tự &amp; Dấu Toán học rời</div>
-            <div className="flex flex-wrap gap-1">
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-3 shadow-xs">
+            <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">Kí tự &amp; Dấu Toán học rời</div>
+            <div className="flex flex-wrap gap-1.5">
               {['+', '−', '×', ':', '=', '>', '<', '?', '(', ')', 'mm', 'cm²', 'g', 'ml', '°C', 'đ'].map((sym) => (
                 <button
                   key={sym}
@@ -235,7 +243,7 @@ export default function ElementsTab({ onAdd, onAddCanvas }) {
                     h: 46,
                     style: { fontFamily: '"Baloo 2", sans-serif', fontSize: 20, bold: true, align: 'center', color: '#0f172a' },
                   })}
-                  className="flex h-8 min-w-[34px] cursor-pointer items-center justify-center rounded-lg border border-sky-200 bg-white px-2 font-head text-sm font-extrabold text-slate-800 hover:border-sky-500 hover:bg-sky-100"
+                  className="flex h-8 min-w-[34px] cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-slate-50/60 px-2 font-head text-sm font-bold text-slate-800 transition-all hover:-translate-y-0.5 hover:border-indigo-300 hover:bg-white hover:text-indigo-700 hover:shadow-xs"
                 >
                   {sym}
                 </button>
@@ -247,10 +255,10 @@ export default function ElementsTab({ onAdd, onAddCanvas }) {
 
       {/* TAB 4: 60 STICKER SVG LỚP 3 (TRONG SUỐT 100%, 6 NHÓM CON) */}
       {subTab === 'stickers' && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-xs">
-          <div className="mb-1.5 flex items-center justify-between">
-            <span className="font-head text-sm font-extrabold text-slate-900">60 Sticker SVG Lớp 3</span>
-            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">Trong suốt 100%</span>
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-3 shadow-xs">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="text-xs font-extrabold tracking-tight text-slate-900">60 Sticker SVG Lớp 3</span>
+            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">Trong suốt 100%</span>
           </div>
           <div className="thin-scroll mb-2.5 flex gap-1 overflow-x-auto pb-1">
             {G3_STICKER_CATS.map((c) => (
@@ -258,30 +266,32 @@ export default function ElementsTab({ onAdd, onAddCanvas }) {
                 key={c.id}
                 type="button"
                 onClick={() => setStickerCat(c.id)}
-                className={`flex-none cursor-pointer whitespace-nowrap rounded-full border px-2.5 py-1 text-[10.5px] font-extrabold transition-colors ${
-                  stickerCat === c.id ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-blue-300'
+                className={`flex-none cursor-pointer whitespace-nowrap rounded-full border px-2.5 py-1 text-[10.5px] font-bold transition-all ${
+                  stickerCat === c.id
+                    ? 'border-indigo-600 bg-indigo-600 text-white shadow-xs'
+                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-indigo-300 hover:bg-white hover:text-slate-900'
                 }`}
               >
                 {c.label}
               </button>
             ))}
           </div>
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="grid grid-cols-3 gap-2">
             {filteredStickers.map((st) => (
               <button
                 key={st.id}
                 type="button"
                 title={st.label}
                 onClick={() => onAddCanvas({ kind: 'g3sticker', stickerId: st.id, w: 80, h: 80 })}
-                className="flex h-16 cursor-pointer flex-col items-center justify-center rounded-xl border border-slate-100 bg-slate-50/70 p-1 hover:border-blue-400 hover:bg-blue-50"
+                className="group flex h-[68px] cursor-pointer flex-col items-center justify-center rounded-xl border border-slate-200/70 bg-slate-50/40 p-1.5 transition-all hover:-translate-y-0.5 hover:border-indigo-300 hover:bg-white hover:shadow-sm"
               >
-                <G3StickerSvg id={st.id} size="34px" />
-                <span className="mt-0.5 max-w-full truncate text-[9.5px] font-bold text-slate-700">{st.label}</span>
+                <G3StickerSvg id={st.id} size="36px" />
+                <span className="mt-1 max-w-full truncate text-[9.5px] font-semibold text-slate-600 group-hover:text-indigo-700">{st.label}</span>
               </button>
             ))}
           </div>
           {filteredStickers.length === 0 && (
-            <p className="py-4 text-center text-xs font-semibold text-slate-400">Không tìm thấy sticker phù hợp.</p>
+            <p className="py-4 text-center text-xs font-medium text-slate-400">Không tìm thấy sticker phù hợp.</p>
           )}
         </div>
       )}

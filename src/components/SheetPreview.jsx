@@ -264,31 +264,54 @@ export default function SheetPreview({
   let exCounter = 0
   const exerciseNos = blocks.map((b) => (isEvalBlock(b.type) ? null : ++exCounter))
 
+  const hiddenCount = blocks.filter((b) => b.hidden).length + canvasItems.filter((c) => c.hidden).length
+  const restoreAllHidden = () => {
+    blocks.forEach((b) => { if (b.hidden) ctx.ub(b.id, (x) => ({ ...x, hidden: false })) })
+    canvasItems.forEach((c) => { if (c.hidden) onUpdateCanvasItem(page.id, c.id, (x) => ({ ...x, hidden: false })) })
+  }
+
   return (
-    <div className={`page-wrapper mb-8 flex flex-col items-center ${printHidden ? 'print-skip print:hidden' : ''} ${isLastPrintPage ? 'print-last' : ''}`}>
-      {/* Thanh điều khiển trang kiểu Canva (ẩn khi in) */}
+    <div className={`page-wrapper mb-10 flex flex-col items-center ${printHidden ? 'print-skip print:hidden' : ''} ${isLastPrintPage ? 'print-last' : ''}`}>
+      {/* Thanh điều khiển trang kiểu Studio (ẩn khi in & xuất ảnh) */}
       <div
-        className={`no-print mb-2 flex items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-xs shadow-xs ${isActive ? 'border-amber-400 bg-white' : 'border-slate-300 bg-slate-100/90'}`}
+        data-html2canvas-ignore="true"
+        className={`no-print print:hidden mb-2.5 flex items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-xs backdrop-blur-sm transition-all ${
+          isActive
+            ? 'border-indigo-200/90 bg-white/95 shadow-sm shadow-indigo-950/5'
+            : 'border-slate-200/80 bg-white/75 hover:bg-white/95'
+        }`}
         style={{ width: land ? '297mm' : '210mm', fontSize: '12px' }}
         onMouseDown={onActivate}
       >
-        <div className="flex items-center gap-2 font-extrabold text-slate-700">
-          <span className="rounded-md bg-slate-800 px-2 py-0.5 text-white">Trang {pageIndex + 1}/{totalPages}</span>
-          <Editable value={page.label} onCommit={(t) => onRenamePage?.(page.id, t)} className="text-slate-800" />
+        <div className="flex items-center gap-2 font-semibold text-slate-700">
+          <span className={`rounded-lg px-2 py-0.5 text-[11px] font-bold tracking-tight ${isActive ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-white'}`}>
+            Trang {pageIndex + 1}/{totalPages}
+          </span>
+          <Editable value={page.label} onCommit={(t) => onRenamePage?.(page.id, t)} className="font-bold text-slate-800" />
           {(page.forceAnswer || page.isAnswerSheet) && (
-            <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-extrabold text-rose-700">
+            <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700">
               Trang Đáp án GV · Tự động đồng bộ
             </span>
           )}
+          {hiddenCount > 0 && (
+            <button
+              type="button"
+              onClick={restoreAllHidden}
+              title="Bấm để hiện lại tất cả chi tiết đang ẩn trên trang này"
+              className="cursor-pointer rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700 transition-colors hover:bg-indigo-100"
+            >
+              Đang ẩn {hiddenCount} chi tiết · Hiện lại
+            </button>
+          )}
         </div>
         <div className="flex items-center gap-1.5">
-          {/* Bộ chuyển đổi hướng giấy A4 [Dọc | Ngang] trực quan */}
-          <div role="group" aria-label="Hướng giấy A4" className="inline-flex h-7 items-center rounded-lg border border-slate-300 bg-slate-100 p-0.5">
+          {/* Bộ chuyển đổi hướng giấy A4 [Dọc | Ngang] dạng Segmented Control */}
+          <div role="group" aria-label="Hướng giấy A4" className="inline-flex h-7 items-center rounded-lg border border-slate-200 bg-slate-100/90 p-0.5">
             <button
               type="button"
               onClick={() => setOrientation?.('portrait')}
               title="Khổ A4 Dọc (210 × 297 mm)"
-              className={`inline-flex h-full cursor-pointer items-center gap-1 rounded-md px-2 text-[11px] font-extrabold ${!land ? 'bg-white text-amber-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}
+              className={`inline-flex h-full cursor-pointer items-center gap-1 rounded-md px-2 text-[11px] font-bold transition-all ${!land ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-500 hover:text-slate-900'}`}
             >
               <span className="inline-block h-3 w-2 rounded-[2px] border-[1.5px] border-current" /> Dọc
             </button>
@@ -296,34 +319,36 @@ export default function SheetPreview({
               type="button"
               onClick={() => setOrientation?.('landscape')}
               title="Khổ A4 Ngang (297 × 210 mm – tự chia 2 cột bài tập)"
-              className={`inline-flex h-full cursor-pointer items-center gap-1 rounded-md px-2 text-[11px] font-extrabold ${land ? 'bg-white text-amber-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}
+              className={`inline-flex h-full cursor-pointer items-center gap-1 rounded-md px-2 text-[11px] font-bold transition-all ${land ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-500 hover:text-slate-900'}`}
             >
               <span className="inline-block h-2 w-3 rounded-[2px] border-[1.5px] border-current" /> Ngang
             </button>
           </div>
           <button type="button" onClick={() => onTogglePageHeader?.(page.id)} title="Bật/tắt phần đầu phiếu (Trường, Lớp, Tiêu đề) ở trang này"
-            className={`cursor-pointer rounded-lg border px-2 py-1 text-[11px] font-bold ${page.showHeader ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-slate-200 bg-white text-slate-600'}`}>
+            className={`cursor-pointer rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors ${page.showHeader ? 'border-indigo-200 bg-indigo-50 text-indigo-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>
             {page.showHeader ? 'Có đầu phiếu' : 'Ẩn đầu phiếu'}
           </button>
+          <span className="mx-0.5 h-4 w-px bg-slate-200" />
           <button type="button" disabled={pageIndex === 0} onClick={() => onMovePage?.(page.id, -1)} title="Đưa trang lên trên" aria-label="Đưa trang lên trên" className="tbtn"><ArrowUp size={14} /></button>
           <button type="button" disabled={pageIndex === totalPages - 1} onClick={() => onMovePage?.(page.id, 1)} title="Đưa trang xuống dưới" aria-label="Đưa trang xuống dưới" className="tbtn"><ArrowDown size={14} /></button>
           <button type="button" onClick={() => onDuplicatePage?.(page.id)} title="Nhân bản trang này" aria-label="Nhân bản trang" className="tbtn"><Copy size={14} /></button>
           {totalPages > 1 && (
-            <button type="button" onClick={() => onDeletePage?.(page.id)} title="Xóa trang này" aria-label="Xóa trang" className="tbtn !text-rose-600"><Trash2 size={14} /></button>
+            <button type="button" onClick={() => onDeletePage?.(page.id)} title="Xóa trang này" aria-label="Xóa trang" className="tbtn !text-rose-600 hover:!bg-rose-50"><Trash2 size={14} /></button>
           )}
         </div>
       </div>
 
       <SheetCtx.Provider value={enrichedCtx}>
-        <div
-          ref={bindRef}
-          data-page-id={page.id}
-          onMouseDown={() => {
-            if (wasJustTransforming()) return
-            onActivate?.()
-            onSelect(null)
-          }}
-          className={`sheet font-body ${meta.bw ? 'bw' : ''} ${photocopy ? 'is-photocopy' : ''} ${lineArt ? 'is-lineart' : ''} ${freeform ? 'sheet-freeform' : ''} ${meta.printKeepBg === false ? 'print-no-bg' : ''} ${meta.printEco ? 'print-eco' : ''} ${isActive ? 'ring-2 ring-amber-400/70' : ''}`}
+        <div className={`a4-paper-shell transition-shadow ${isActive ? 'ring-2 ring-indigo-500/35 ring-offset-2 ring-offset-[#EEF2F6]' : ''}`}>
+          <div
+            ref={bindRef}
+            data-page-id={page.id}
+            onMouseDown={() => {
+              if (wasJustTransforming()) return
+              onActivate?.()
+              onSelect(null)
+            }}
+            className={`sheet font-body ${meta.bw ? 'bw' : ''} ${photocopy ? 'is-photocopy' : ''} ${lineArt ? 'is-lineart' : ''} ${freeform ? 'sheet-freeform' : ''} ${meta.printKeepBg === false ? 'print-no-bg' : ''} ${meta.printEco ? 'print-eco' : ''}`}
           style={{
             width: land ? '297mm' : '210mm',
             minHeight: land ? '210mm' : '297mm',
@@ -588,6 +613,7 @@ export default function SheetPreview({
           ))}
 
           <AlignmentGuides guides={guides} />
+          </div>
         </div>
       </SheetCtx.Provider>
     </div>

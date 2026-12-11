@@ -163,16 +163,17 @@ export function CanvasBox({
   if (item.hidden) {
     return (
       <div
-        className="no-print absolute flex items-center gap-1.5 rounded-full border border-dashed border-slate-400 bg-white/95 px-2.5 py-1 text-[11px] font-bold text-slate-600 shadow"
+        data-html2canvas-ignore="true"
+        className="no-print print:hidden absolute flex items-center gap-1.5 rounded-full border border-dashed border-slate-300 bg-white/95 px-2.5 py-1 text-[11px] font-bold text-slate-600 shadow-sm backdrop-blur-sm"
         style={{ left: `${item.x}px`, top: `${item.y}px`, zIndex: Math.max(25, item.z ?? 25) }}
         onMouseDown={(e) => e.stopPropagation()}
       >
         <span>Đang ẩn</span>
-        <button type="button" onClick={() => onToggleHide?.(false)} className="inline-flex cursor-pointer items-center gap-0.5 rounded bg-amber-100 px-1.5 py-0.5 text-amber-900 hover:bg-amber-200">
+        <button type="button" onClick={() => onToggleHide?.(false)} className="inline-flex cursor-pointer items-center gap-0.5 rounded-full bg-indigo-50 px-2 py-0.5 text-indigo-700 transition-colors hover:bg-indigo-100">
           <Eye size={11} /> Hiện lại
         </button>
         {onDelete && (
-          <button type="button" onClick={onDelete} className="inline-flex cursor-pointer items-center rounded bg-rose-50 px-1 py-0.5 text-rose-600 hover:bg-rose-100" title="Xóa">
+          <button type="button" onClick={onDelete} className="inline-flex cursor-pointer items-center rounded-full bg-rose-50 p-1 text-rose-600 transition-colors hover:bg-rose-100" title="Xóa">
             <Trash2 size={11} />
           </button>
         )}
@@ -203,27 +204,33 @@ export function CanvasBox({
       {children}
 
       {selected && (
-        <div className="no-print pointer-events-none absolute inset-0 rounded border-2 border-blue-500">
-          {/* Thanh công cụ nổi 5 nút chuẩn Canva: Lên, Xuống, Ẩn, Nhân bản, Xóa */}
+        <div
+          data-html2canvas-ignore="true"
+          className="no-print print:hidden pointer-events-none absolute inset-0 rounded-[3px] border-[1.5px] border-indigo-600"
+        >
+          {/* Thanh công cụ nổi 5 nút dạng viên thuốc sang trọng: Lên, Xuống, Ẩn, Nhân bản | Xóa */}
           <div
             onPointerDown={(e) => e.stopPropagation()}
             onMouseDown={(e) => e.stopPropagation()}
-            className="pointer-events-auto absolute -top-9 right-0 flex items-center gap-0.5 rounded-lg border border-slate-200 bg-white px-1 py-0.5 shadow-lg"
+            className="pointer-events-auto absolute -top-10 right-0 flex items-center gap-0.5 rounded-full border border-slate-200/90 bg-white/95 px-1.5 py-1 shadow-lg shadow-slate-900/10 backdrop-blur-md"
           >
             {onLayer && (
               <>
-                <button type="button" onClick={(e) => { e.stopPropagation(); onLayer(1) }} title="Đưa lên lớp trên" aria-label="Đưa lên" className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-slate-700 hover:bg-amber-50"><ArrowUp size={13} /></button>
-                <button type="button" onClick={(e) => { e.stopPropagation(); onLayer(-1) }} title="Đưa xuống lớp dưới" aria-label="Đưa xuống" className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-slate-700 hover:bg-amber-50"><ArrowDown size={13} /></button>
+                <button type="button" onClick={(e) => { e.stopPropagation(); onLayer(1) }} title="Đưa lên lớp trên" aria-label="Đưa lên" className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-indigo-50 hover:text-indigo-600"><ArrowUp size={13} /></button>
+                <button type="button" onClick={(e) => { e.stopPropagation(); onLayer(-1) }} title="Đưa xuống lớp dưới" aria-label="Đưa xuống" className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-indigo-50 hover:text-indigo-600"><ArrowDown size={13} /></button>
               </>
             )}
             {onToggleHide && (
-              <button type="button" onClick={(e) => { e.stopPropagation(); onToggleHide(true) }} title="Ẩn thành phần này" aria-label="Ẩn" className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-slate-700 hover:bg-amber-50"><EyeOff size={13} /></button>
+              <button type="button" onClick={(e) => { e.stopPropagation(); onToggleHide(true) }} title="Ẩn thành phần này" aria-label="Ẩn" className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-indigo-50 hover:text-indigo-600"><EyeOff size={13} /></button>
             )}
             {onDuplicate && (
-              <button type="button" onClick={(e) => { e.stopPropagation(); onDuplicate() }} title="Nhân bản (Ctrl+D)" aria-label="Nhân bản" className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-slate-700 hover:bg-amber-50"><Copy size={13} /></button>
+              <button type="button" onClick={(e) => { e.stopPropagation(); onDuplicate() }} title="Nhân bản (Ctrl+D)" aria-label="Nhân bản" className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-indigo-50 hover:text-indigo-600"><Copy size={13} /></button>
             )}
             {onDelete && (
-              <button type="button" onClick={(e) => { e.stopPropagation(); onDelete() }} title="Xóa (Delete / Backspace)" aria-label="Xóa (Delete / Backspace)" className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-rose-600 hover:bg-rose-50"><Trash2 size={13} /></button>
+              <>
+                <span className="mx-0.5 h-3.5 w-px bg-slate-200" />
+                <button type="button" onClick={(e) => { e.stopPropagation(); onDelete() }} title="Xóa (Delete / Backspace)" aria-label="Xóa (Delete / Backspace)" className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-rose-600 transition-colors hover:bg-rose-50 hover:text-rose-700"><Trash2 size={13} /></button>
+              </>
             )}
           </div>
 
@@ -234,7 +241,7 @@ export function CanvasBox({
               onClick={(e) => { e.stopPropagation(); onUnlock?.() }}
               title="Đang bị khóa — bấm để mở khóa"
               aria-label="Mở khóa đối tượng"
-              className="pointer-events-auto absolute -right-2.5 -top-2.5 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-blue-600 text-white shadow hover:bg-blue-700"
+              className="pointer-events-auto absolute -right-2.5 -top-2.5 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-indigo-600 text-white shadow-md hover:bg-indigo-700"
             >
               <Lock size={11} />
             </button>
@@ -244,15 +251,17 @@ export function CanvasBox({
                 <span
                   key={h.id}
                   onPointerDown={startResize(h.id)}
-                  className={`pointer-events-auto absolute h-3 w-3 rounded-full border-2 border-blue-600 bg-white shadow ${h.cls}`}
+                  className={`pointer-events-auto absolute h-2.5 w-2.5 rounded-full border-[1.5px] border-indigo-600 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.28)] transition-transform hover:scale-125 ${h.cls}`}
                 />
               ))}
+              {/* Đường nối mảnh thanh lịch tới nút xoay tròn */}
+              <span className="pointer-events-none absolute -bottom-3.5 left-1/2 h-3.5 w-[1.5px] -translate-x-1/2 bg-indigo-500/80" />
               <button
                 type="button"
                 onPointerDown={startRotate}
                 title="Xoay phần tử"
                 aria-label="Xoay phần tử"
-                className="pointer-events-auto absolute -bottom-8 left-1/2 flex h-6 w-6 -translate-x-1/2 cursor-grab items-center justify-center rounded-full border border-blue-500 bg-white text-blue-600 shadow hover:bg-blue-50"
+                className="pointer-events-auto absolute -bottom-9 left-1/2 flex h-6 w-6 -translate-x-1/2 cursor-grab items-center justify-center rounded-full border border-indigo-500 bg-white text-indigo-600 shadow-sm transition-all hover:scale-110 hover:bg-indigo-50 active:cursor-grabbing"
               >
                 <RotateCw size={12} />
               </button>
@@ -396,7 +405,7 @@ export function CanvasItemContent({ item, onUpdate, lineArt, show = false }) {
 export function AlignmentGuides({ guides }) {
   if (!guides || guides.length === 0) return null
   return (
-    <div className="no-print pointer-events-none absolute inset-0 z-50">
+    <div data-html2canvas-ignore="true" className="no-print print:hidden pointer-events-none absolute inset-0 z-50">
       {guides.map((g, i) =>
         g.type === 'v' ? (
           <div key={i} style={{ position: 'absolute', left: `${g.pos}px`, top: 0, bottom: 0, width: '1px', background: g.color, opacity: 0.9 }} />
