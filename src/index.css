@@ -230,11 +230,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   box-shadow: none !important;
   background: transparent !important;
 }
+/* QUAN TRỌNG: Tuyệt đối KHÔNG ghi đè background của .sel-item để giữ nguyên màu nền .badge, .foot-card, .title-band */
 .export-clean .sel-item,
 .export-clean .sel-item:hover,
 .export-clean .sel-item.is-sel {
   outline: none !important;
-  background: transparent !important;
   box-shadow: none !important;
 }
 .export-clean .editable:hover,
@@ -269,7 +269,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .sheet { box-shadow: none !important; margin: 0 !important; height: 296mm !important; min-height: 296mm !important; overflow: hidden !important; }
   .land .sheet { height: 209mm !important; min-height: 209mm !important; }
   .block-shell, .block-shell:hover, .block-shell.is-selected { border-color: transparent !important; box-shadow: none !important; background: transparent !important; }
-  .sel-item, .sel-item:hover, .sel-item.is-sel { outline: none !important; background: transparent !important; box-shadow: none !important; }
+  /* QUAN TRỌNG: Không ghi đè background của .sel-item để .badge, .foot-card, .title-band giữ trọn màu nền khi in PDF */
+  .sel-item, .sel-item:hover, .sel-item.is-sel { outline: none !important; box-shadow: none !important; }
   .block-tools { display: none !important; }
   .editable:hover, .editable.is-editing { background: transparent !important; box-shadow: none !important; }
   .icon-ghost { border-color: transparent !important; }
@@ -281,6 +282,26 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     --tw-ring-offset-shadow: 0 0 #0000 !important;
   }
   .block-shell { break-inside: avoid; page-break-inside: avoid; }
+
+  /* Khóa cứng màu nền bằng inset box-shadow chống trình duyệt tự xóa nền khi in PDF (trừ khi bật In Đen Trắng / Tiết kiệm mực) */
+  .sheet:not(.is-photocopy):not(.is-lineart):not(.print-eco) .badge {
+    background-color: var(--accent) !important;
+    box-shadow: inset 0 0 0 1000px var(--accent) !important;
+    color: #ffffff !important;
+  }
+  .sheet:not(.is-photocopy):not(.is-lineart):not(.print-eco) .title-band {
+    background-color: var(--band) !important;
+    box-shadow: inset 0 0 0 1000px var(--band) !important;
+  }
+  .sheet:not(.is-photocopy):not(.is-lineart):not(.print-eco) .foot-card {
+    background-color: var(--soft) !important;
+    box-shadow: inset 0 0 0 1000px var(--soft) !important;
+  }
+  .sheet:not(.is-photocopy):not(.is-lineart):not(.print-eco) .box-given,
+  .sheet:not(.is-photocopy):not(.is-lineart):not(.print-eco) .group-oval {
+    background-color: var(--soft) !important;
+    box-shadow: inset 0 0 0 1000px var(--soft) !important;
+  }
 
   /* Tắt giữ màu nền khi in (chỉ khi người dùng chủ động tắt) */
   .sheet.print-no-bg { background: #fff !important; }

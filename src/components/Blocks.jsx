@@ -571,6 +571,7 @@ function SelfEvalCard({ blockId, title, onTitle, note, onNote, hideNote, hiddenL
   return (
     <div
       onMouseDown={selectableCard ? (e) => { e.stopPropagation(); onSelectTarget?.({ id: blockId, kind: 'blockPart', subId: 'evalCard' }) } : undefined}
+      style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}
       className={`foot-card group/card relative ${selectableCard ? 'sel-item' : ''} ${isCardSel ? 'is-sel' : ''}`}
     >
       {(onHide || onDelete) && (
@@ -622,6 +623,7 @@ function PraiseCard({ blockId, title, onTitle, praise, onPraise, stars, onStars,
   return (
     <div
       onMouseDown={selectableCard ? (e) => { e.stopPropagation(); onSelectTarget?.({ id: blockId, kind: 'blockPart', subId: 'praiseCard' }) } : undefined}
+      style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}
       className={`foot-card group/card relative ${selectableCard ? 'sel-item' : ''} ${isCardSel ? 'is-sel' : ''}`}
     >
       {(onHide || onDelete) && (
@@ -872,6 +874,7 @@ export function BlockShell({ b, index, exerciseNo, total, freeform = false }) {
           {!b.hideBadge && (
             <span
               onMouseDown={(e) => { e.stopPropagation(); c.onSelectTarget?.({ id: b.id, kind: 'blockPart', subId: 'badge' }) }}
+              style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}
               className={`badge sel-item cursor-pointer ${c.selected?.kind === 'blockPart' && c.selected?.id === b.id && c.selected?.subId === 'badge' ? 'is-sel' : ''}`}
             >
               {exerciseNo ?? index + 1}
