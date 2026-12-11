@@ -1,8 +1,10 @@
 import React, { useRef } from 'react'
-import { Lock, RotateCw, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, Lock, RotateCw, Trash2 } from 'lucide-react'
 import Editable from './Editable'
 import { Icon } from './icons'
 import MathVisualizer from './MathVisualizers'
+import { G3StickerSvg } from '../data/grade3Stickers'
+import { G3FrameContent } from './Grade3Frames'
 
 const HANDLES = [
   { id: 'nw', cls: '-left-1.5 -top-1.5 cursor-nwse-resize' },
@@ -63,7 +65,7 @@ export const wasJustTransforming = () => performance.now() - _lastTransformEndTs
 
 export function CanvasBox({
   item, selected, zoom, sheetW, sheetH, otherRects,
-  onSelect, onChange, onGuides, onDelete, onUnlock, children,
+  onSelect, onChange, onGuides, onDelete, onDuplicate, onLayer, onToggleHide, onUnlock, children,
 }) {
   const boxRef = useRef(null)
 
@@ -158,6 +160,26 @@ export function CanvasBox({
     window.addEventListener('mouseup', up)
   }
 
+  if (item.hidden) {
+    return (
+      <div
+        className="no-print absolute flex items-center gap-1.5 rounded-full border border-dashed border-slate-400 bg-white/95 px-2.5 py-1 text-[11px] font-bold text-slate-600 shadow"
+        style={{ left: `${item.x}px`, top: `${item.y}px`, zIndex: Math.max(25, item.z ?? 25) }}
+        onMouseDown={(e) => e.stopPropagation()}
+      >
+        <span>Đang ẩn</span>
+        <button type="button" onClick={() => onToggleHide?.(false)} className="inline-flex cursor-pointer items-center gap-0.5 rounded bg-amber-100 px-1.5 py-0.5 text-amber-900 hover:bg-amber-200">
+          <Eye size={11} /> Hiện lại
+        </button>
+        {onDelete && (
+          <button type="button" onClick={onDelete} className="inline-flex cursor-pointer items-center rounded bg-rose-50 px-1 py-0.5 text-rose-600 hover:bg-rose-100" title="Xóa">
+            <Trash2 size={11} />
+          </button>
+        )}
+      </div>
+    )
+  }
+
   return (
     <div
       ref={boxRef}
@@ -182,6 +204,29 @@ export function CanvasBox({
 
       {selected && (
         <div className="no-print pointer-events-none absolute inset-0 rounded border-2 border-blue-500">
+          {/* Thanh công cụ nổi 5 nút chuẩn Canva: Lên, Xuống, Ẩn, Nhân bản, Xóa */}
+          <div
+            onPointerDown={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
+            className="pointer-events-auto absolute -top-9 right-0 flex items-center gap-0.5 rounded-lg border border-slate-200 bg-white px-1 py-0.5 shadow-lg"
+          >
+            {onLayer && (
+              <>
+                <button type="button" onClick={(e) => { e.stopPropagation(); onLayer(1) }} title="Đưa lên lớp trên" aria-label="Đưa lên" className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-slate-700 hover:bg-amber-50"><ArrowUp size={13} /></button>
+                <button type="button" onClick={(e) => { e.stopPropagation(); onLayer(-1) }} title="Đưa xuống lớp dưới" aria-label="Đưa xuống" className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-slate-700 hover:bg-amber-50"><ArrowDown size={13} /></button>
+              </>
+            )}
+            {onToggleHide && (
+              <button type="button" onClick={(e) => { e.stopPropagation(); onToggleHide(true) }} title="Ẩn thành phần này" aria-label="Ẩn" className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-slate-700 hover:bg-amber-50"><EyeOff size={13} /></button>
+            )}
+            {onDuplicate && (
+              <button type="button" onClick={(e) => { e.stopPropagation(); onDuplicate() }} title="Nhân bản (Ctrl+D)" aria-label="Nhân bản" className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-slate-700 hover:bg-amber-50"><Copy size={13} /></button>
+            )}
+            {onDelete && (
+              <button type="button" onClick={(e) => { e.stopPropagation(); onDelete() }} title="Xóa (Delete / Backspace)" aria-label="Xóa (Delete / Backspace)" className="flex h-6 w-6 cursor-pointer items-center justify-center rounded text-rose-600 hover:bg-rose-50"><Trash2 size={13} /></button>
+            )}
+          </div>
+
           {item.locked ? (
             <button
               type="button"
@@ -202,18 +247,6 @@ export function CanvasBox({
                   className={`pointer-events-auto absolute h-3 w-3 rounded-full border-2 border-blue-600 bg-white shadow ${h.cls}`}
                 />
               ))}
-              {onDelete && (
-                <button
-                  type="button"
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={(e) => { e.stopPropagation(); onDelete() }}
-                  title="Xóa (Delete / Backspace)"
-                  aria-label="Xóa (Delete / Backspace)"
-                  className="pointer-events-auto absolute -right-2.5 -top-8 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-rose-500 bg-rose-600 text-white shadow hover:bg-rose-700"
-                >
-                  <Trash2 size={12} />
-                </button>
-              )}
               <button
                 type="button"
                 onPointerDown={startRotate}
@@ -254,6 +287,25 @@ export function CanvasItemContent({ item, onUpdate, lineArt, show = false }) {
     return (
       <div className="h-full w-full" style={{ opacity: st.opacity ?? 1 }}>
         <MathVisualizer item={item} onUpdate={onUpdate} lineArt={lineArt} show={show} />
+      </div>
+    )
+  }
+
+  if (item.kind === 'g3sticker') {
+    return (
+      <div
+        className="flex h-full w-full items-center justify-center border-0 bg-transparent shadow-none"
+        style={{ opacity: st.opacity ?? 1 }}
+      >
+        <G3StickerSvg id={item.stickerId || item.icon} size="100%" lineArt={lineArt} />
+      </div>
+    )
+  }
+
+  if (item.kind === 'g3frame') {
+    return (
+      <div className="h-full w-full bg-transparent" style={{ opacity: st.opacity ?? 1 }}>
+        <G3FrameContent item={item} onUpdate={onUpdate} lineArt={lineArt} />
       </div>
     )
   }

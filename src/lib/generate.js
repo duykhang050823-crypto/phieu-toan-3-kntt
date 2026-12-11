@@ -785,6 +785,99 @@ export function newBlockOfType(type, meta) {
     case 'expr': return exprBlock()
     case 'word2': return word2StepBlock()
     case 'statstable': return statsTableBlock()
+    case 'placevalue':
+      return {
+        id: uid(), type: 'placevalue', prompt: 'Hoàn thành bảng cấu tạo số (đến 100 000):',
+        rows: [
+          { num: '42815', hide: 'read', read: 'Bốn mươi hai nghìn tám trăm mười lăm' },
+          { num: '60530', hide: 'num', read: 'Sáu mươi nghìn năm trăm ba mươi' },
+          { num: '9407', hide: 'digits', read: 'Chín nghìn bốn trăm linh bảy' },
+        ],
+      }
+    case 'cipher':
+      return {
+        id: uid(), type: 'cipher', prompt: 'Tính rồi viết chữ cái tương ứng vào ô trống để giải mã tên di tích Việt Nam:',
+        items: [
+          { letter: 'H', expr: '120 × 3' },
+          { letter: 'Ạ', expr: '450 − 180' },
+          { letter: 'L', expr: '84 : 4' },
+          { letter: 'O', expr: '25 × 4' },
+          { letter: 'N', expr: '630 : 7' },
+          { letter: 'G', expr: '150 + 250' },
+        ],
+      }
+    case 'roundmachine':
+      return {
+        id: uid(), type: 'roundmachine', prompt: 'Tìm số đi ra khỏi Cỗ máy làm tròn số:',
+        items: [
+          { input: 3468, unit: 100, label: 'Làm tròn hàng trăm' },
+          { input: 47250, unit: 1000, label: 'Làm tròn hàng nghìn' },
+        ],
+      }
+    case 'mulwheel':
+      return {
+        id: uid(), type: 'mulwheel', prompt: 'Tính nhẩm nhanh theo vòng quay bảng nhân, bảng chia:',
+        items: [
+          { op: '×', factor: 7, nums: [3, 5, 6, 8, 9, 4] },
+          { op: ':', factor: 8, nums: [24, 40, 56, 72, 64, 32] },
+        ],
+      }
+    case 'pyramid':
+      return {
+        id: uid(), type: 'pyramid', prompt: 'Điền số thích hợp vào ô trống (mỗi ô bằng tổng hai ô ngay dưới):',
+        mode: 'pyramid', base: [12, 18, 15, 25], tri: [4, 6, 5],
+      }
+    case 'romanmaze':
+      return {
+        id: uid(), type: 'romanmaze', prompt: 'Khoanh tròn đường đi qua các số La Mã theo thứ tự tăng dần từ I đến XX:',
+        steps: [
+          { q: 'I', ok: true }, { q: 'IV', ok: true }, { q: 'VI', ok: false },
+          { q: 'IX', ok: true }, { q: 'XI', ok: false }, { q: 'XIV', ok: true },
+          { q: 'XV', ok: false }, { q: 'XIX', ok: true }, { q: 'XX', ok: true },
+        ],
+      }
+    case 'racechain':
+      return {
+        id: uid(), type: 'racechain', prompt: 'Hoàn thành đường đua Gấp – Giảm liên hoàn:',
+        start: 12,
+        hops: [
+          { label: 'gấp 4 lần', op: 'mul', val: 4 },
+          { label: 'giảm 2 lần', op: 'div', val: 2 },
+          { label: 'thêm 16', op: 'add', val: 16 },
+          { label: 'giảm 4 lần', op: 'div', val: 4 },
+        ],
+      }
+    case 'areacompare':
+      return {
+        id: uid(), type: 'areacompare', prompt: 'Đếm số ô vuông 1 cm² rồi điền dấu >, <, = so sánh diện tích hai hình:',
+        left: { shape: 'L', w: 5, h: 4, cutW: 2, cutH: 2 },
+        right: { shape: 'rect', w: 4, h: 4 },
+      }
+    case 'minimarket':
+      return {
+        id: uid(), type: 'minimarket', prompt: 'Quan sát quầy hàng siêu thị mini, tính tổng tiền mua và tiền thừa trả lại:',
+        paid: 100000,
+        items: [
+          { name: 'Quyển truyện tranh', price: 18000 },
+          { name: 'Hộp bút màu 12 cây', price: 24000 },
+          { name: 'Chiếc thước ê ke', price: 8000 },
+        ],
+      }
+    case 'probbox':
+      return {
+        id: uid(), type: 'probbox', prompt: 'Đánh dấu ✓ vào khả năng xảy ra của mỗi sự kiện (Chắc chắn / Có thể / Không thể):',
+        items: [
+          { text: 'Gieo xúc xắc 6 mặt, xuất hiện mặt có số chấm nhỏ hơn 7.', ans: 'Chắc chắn' },
+          { text: 'Gieo xúc xắc 6 mặt, xuất hiện mặt có 5 chấm.', ans: 'Có thể' },
+          { text: 'Gieo xúc xắc 6 mặt, xuất hiện mặt có 8 chấm.', ans: 'Không thể' },
+        ],
+      }
+    case 'robotquiz':
+      return {
+        id: uid(), type: 'robotquiz', prompt: 'Thử thách tư duy mở rộng cùng Rô-bốt:',
+        question: 'Từ bốn thẻ số 0, 3, 5, 8, hãy lập số lớn nhất có 4 chữ số khác nhau và số bé nhất có 4 chữ số khác nhau.',
+        answer: 'Số lớn nhất: 8 530 · Số bé nhất: 3 058.',
+      }
     case 'vertical': return verticalBlock(rng, ['+', '−', '-'].some((o) => big.op.includes(o)) ? big : P.add100c, 4)
     case 'fill': return coreFill(rng, pp, 4, 'Số ?')
     case 'compare': return compareBlock(rng, pp, 4)

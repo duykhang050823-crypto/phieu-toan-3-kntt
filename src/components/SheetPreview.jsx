@@ -82,7 +82,7 @@ export default function SheetPreview({
   meta, page, pageIndex, totalPages, isActive, onActivate,
   setMeta, setOrientation, ctx, onOverflow, onAdd, onFitOnePage, onPushOverflow,
   onMovePage, onDuplicatePage, onDeletePage, onTogglePageHeader, onRenamePage,
-  zoom, moveMode, selected, onSelect, onDeleteSelected, onToggleLock, onUpdateBlockBox, onUpdateCanvasItem, registerPageRef,
+  zoom, moveMode, selected, onSelect, onDeleteSelected, onDuplicateSelected, onLayerSelected, onToggleLock, onUpdateBlockBox, onUpdateCanvasItem, registerPageRef,
   printHidden = false, isLastPrintPage = false,
 }) {
   const { blocks = [], canvasItems = [] } = page
@@ -550,6 +550,8 @@ export default function SheetPreview({
                 onChange={(patch, k) => onUpdateBlockBox(page.id, b.id, patch, k)}
                 onGuides={setGuides}
                 onDelete={() => onDeleteSelected?.(false)}
+                onDuplicate={() => onDuplicateSelected?.()}
+                onLayer={(d) => onLayerSelected?.(d)}
                 onUnlock={() => onToggleLock?.()}
               >
                 <BlockShell b={b} index={i} exerciseNo={exerciseNos[i]} total={blocks.length} freeform />
@@ -571,6 +573,9 @@ export default function SheetPreview({
               onChange={(patch, k) => onUpdateCanvasItem(page.id, item.id, (c) => ({ ...c, ...patch }), k)}
               onGuides={setGuides}
               onDelete={() => onDeleteSelected?.(false)}
+              onDuplicate={() => onDuplicateSelected?.()}
+              onLayer={(d) => onLayerSelected?.(d)}
+              onToggleHide={(hid) => onUpdateCanvasItem(page.id, item.id, (c) => ({ ...c, hidden: hid }))}
               onUnlock={() => onToggleLock?.()}
             >
               <CanvasItemContent

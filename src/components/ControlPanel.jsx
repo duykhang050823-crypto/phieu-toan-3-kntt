@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react'
 import {
-  BookOpen, Compass, Copy, FolderOpen, ImagePlus, Layers, LayoutGrid, Palette,
+  BookOpen, Copy, FolderOpen, ImagePlus, Layers, LayoutGrid, Palette,
   Pencil, Save, Search, Trash2, Type,
 } from 'lucide-react'
 import { GOALS, TOPICS, lessonByNo } from '../data/curriculum'
@@ -10,9 +10,8 @@ import {
   PASTEL_COLORS, SCENIC_BACKGROUNDS,
 } from '../lib/backgrounds'
 import { PatternAndBorderPicker, ThemeCatalogPicker } from './DesignPickers'
-import { Icon, ICON_LABELS, ICON_NAMES } from './icons'
-import { ADD_TYPES_CLASSIC, ADD_TYPES_G3, ADD_TYPES_NEW } from './SheetPreview'
-import { MATH_VIZ_PRESETS } from './MathVisualizers'
+import ElementsTab from './ElementsTab'
+import { Icon } from './icons'
 
 const TABS = [
   { id: 'sgk', label: 'SGK Toán 3', icon: BookOpen },
@@ -281,175 +280,7 @@ export default function ControlPanel({
         )}
 
         {tab === 'elements' && (
-          <div className="flex flex-col gap-3.5">
-            <div className="rounded-2xl border border-blue-200 bg-blue-50/60 p-3.5 shadow-xs">
-              <div className="mb-2 font-head text-sm font-extrabold text-blue-900">Khối sư phạm Toán 3 – KNTT</div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {ADD_TYPES_G3.map(([t, l]) => (
-                  <button key={t} type="button" onClick={() => onAdd(t)}
-                    className="min-h-[38px] cursor-pointer rounded-xl border border-blue-200 bg-white px-2 text-left text-xs font-extrabold text-blue-900 hover:border-blue-400 hover:bg-blue-100/70">
-                    + {l}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
-              <div className="mb-2 font-head text-sm font-extrabold text-violet-800">6 Dạng bài tập sinh động mới ✨</div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {ADD_TYPES_NEW.map(([t, l]) => (
-                  <button key={t} type="button" onClick={() => onAdd(t)}
-                    className="min-h-[38px] cursor-pointer rounded-xl border border-violet-200 bg-violet-50/70 px-2 text-left text-xs font-bold text-violet-900 hover:bg-violet-100">
-                    + {l}
-                  </button>
-                ))}
-              </div>
-              <div className="mb-1.5 mt-3 font-head text-xs font-extrabold uppercase text-slate-500">Dạng SGK cơ bản</div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {ADD_TYPES_CLASSIC.map(([t, l]) => (
-                  <button key={t} type="button" onClick={() => onAdd(t)}
-                    className="min-h-[36px] cursor-pointer rounded-xl border border-slate-200 bg-white px-2 text-left text-xs font-bold text-slate-700 hover:border-amber-400 hover:bg-amber-50">
-                    + {l}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-3.5 shadow-xs">
-              <div className="mb-1 font-head text-sm font-extrabold text-amber-900">Đánh giá &amp; Khen thưởng</div>
-              <p className="mb-2 text-[11px] font-semibold text-amber-800/80">Bấm để thả vào tờ phiếu A4 bất cứ lúc nào</p>
-              <div className="flex flex-col gap-1.5">
-                <button type="button" onClick={() => onAdd('selfeval')}
-                  className="flex min-h-[38px] cursor-pointer items-center justify-between rounded-xl border border-amber-200 bg-white px-2.5 text-left text-xs font-bold text-slate-800 hover:border-amber-400 hover:bg-amber-50">
-                  <span>+ Góc tự đánh giá &amp; Chinh phục</span>
-                  <span className="text-[10px] font-semibold text-slate-500">3 mức · Lớp 3</span>
-                </button>
-                <button type="button" onClick={() => onAdd('praise')}
-                  className="flex min-h-[38px] cursor-pointer items-center justify-between rounded-xl border border-amber-200 bg-white px-2.5 text-left text-xs font-bold text-slate-800 hover:border-amber-400 hover:bg-amber-50">
-                  <span>+ Lời nhận xét của thầy/cô</span>
-                  <span className="text-[10px] font-semibold text-slate-500">5 sao</span>
-                </button>
-                <button type="button" onClick={() => onAdd('footer')}
-                  className="flex min-h-[38px] cursor-pointer items-center justify-between rounded-xl border border-amber-300 bg-amber-100/70 px-2.5 text-left text-xs font-extrabold text-amber-950 hover:bg-amber-100">
-                  <span>+ Cụm chân trang đầy đủ</span>
-                  <span className="text-[10px] font-bold text-amber-800">Cả 2 khung</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3.5 shadow-xs">
-              <div className="mb-1 flex items-center gap-1.5 font-head text-sm font-extrabold text-emerald-900">
-                <Compass size={16} /> Công cụ vẽ Toán 3 trực quan (SVG)
-              </div>
-              <p className="mb-2 text-[11px] font-semibold text-emerald-800/80">Thả lên A4 rồi bấm “Thông số” để chỉnh 1/n, Đồng hồ La Mã, Lưới cm², Lịch, Tiền VN…</p>
-              <div className="grid grid-cols-2 gap-1.5">
-                {MATH_VIZ_PRESETS.map((mv) => (
-                  <button
-                    key={mv.vizType}
-                    type="button"
-                    onClick={() => onAddCanvas({ kind: 'mathviz', vizType: mv.vizType, w: mv.w, h: mv.h, params: { ...mv.params } })}
-                    className="flex min-h-[44px] cursor-pointer flex-col justify-center rounded-xl border border-emerald-200 bg-white px-2.5 py-1.5 text-left hover:border-emerald-500 hover:bg-emerald-50"
-                  >
-                    <span className="text-xs font-extrabold text-slate-800">+ {mv.label}</span>
-                    <span className="text-[10px] font-semibold text-slate-500">{mv.desc}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-sky-200 bg-sky-50/60 p-3.5 shadow-xs">
-              <div className="mb-1 font-head text-sm font-extrabold text-sky-900">Kí tự &amp; Dấu Toán học rời</div>
-              <p className="mb-2 text-[11px] font-semibold text-sky-800/80">Bấm để thả kí tự tự do lên A4 — kéo di chuyển, xoay, đổi cỡ &amp; màu thoải mái</p>
-              <div className="mb-2 flex flex-wrap gap-1">
-                {['+', '−', '×', '÷', '=', '>', '<', '?', '(', ')', 'Đ', 'S', '→', 'cm', 'dm', 'kg', 'l'].map((sym) => (
-                  <button
-                    key={sym}
-                    type="button"
-                    onClick={() => onAddCanvas({
-                      kind: 'text',
-                      text: sym,
-                      w: sym.length > 1 ? 64 : 48,
-                      h: 48,
-                      style: { fontFamily: '"Baloo 2", sans-serif', fontSize: 22, bold: true, align: 'center', color: '#0f172a' },
-                    })}
-                    className="flex h-9 min-w-[36px] cursor-pointer items-center justify-center rounded-lg border border-sky-200 bg-white px-2 font-head text-base font-extrabold text-slate-800 hover:border-sky-500 hover:bg-sky-100"
-                  >
-                    {sym}
-                  </button>
-                ))}
-              </div>
-              <div className="mb-2 flex flex-wrap gap-1">
-                {['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    onClick={() => onAddCanvas({
-                      kind: 'text',
-                      text: d,
-                      w: 46,
-                      h: 48,
-                      style: { fontFamily: '"Baloo 2", sans-serif', fontSize: 22, bold: true, align: 'center', color: '#1e293b' },
-                    })}
-                    className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white font-head text-base font-extrabold text-slate-800 hover:border-amber-400 hover:bg-amber-50"
-                  >
-                    {d}
-                  </button>
-                ))}
-              </div>
-              <div className="grid grid-cols-3 gap-1.5">
-                <button type="button" onClick={() => onAddCanvas({ kind: 'text', text: ' ', w: 54, h: 48, style: { bg: '#ffffff', borderColor: '#1f2937', borderStyle: 'solid', radius: 8, align: 'center', fontSize: 18, bold: true } })}
-                  className="min-h-[34px] cursor-pointer rounded-lg border border-slate-300 bg-white text-[11px] font-bold text-slate-700 hover:border-sky-400 hover:bg-sky-50">
-                  + Ô vuông
-                </button>
-                <button type="button" onClick={() => onAddCanvas({ kind: 'text', text: ' ', w: 50, h: 50, style: { bg: '#ffffff', borderColor: '#1f2937', borderStyle: 'solid', radius: 32, align: 'center', fontSize: 18, bold: true } })}
-                  className="min-h-[34px] cursor-pointer rounded-lg border border-slate-300 bg-white text-[11px] font-bold text-slate-700 hover:border-sky-400 hover:bg-sky-50">
-                  + Ô tròn
-                </button>
-                <button type="button" onClick={() => onAddCanvas({ kind: 'text', text: '?', w: 52, h: 48, style: { bg: '#fef9c3', borderColor: '#d97706', borderStyle: 'dashed', radius: 10, align: 'center', fontFamily: '"Baloo 2", sans-serif', fontSize: 20, bold: true, color: '#b45309' } })}
-                  className="min-h-[34px] cursor-pointer rounded-lg border border-amber-300 bg-amber-50 text-[11px] font-bold text-amber-900 hover:bg-amber-100">
-                  + Ô dấu ?
-                </button>
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
-              <div className="mb-2 font-head text-sm font-extrabold text-slate-800">Khung &amp; Hình khối trang trí</div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {[
-                  ['titleFrame', 'Khung tiêu đề', { w: 280, h: 64, text: 'TIÊU ĐỀ MỚI' }],
-                  ['ribbon', 'Dải ruy-băng', { w: 260, h: 60, text: 'BÉ CHĂM NGOAN' }],
-                  ['gridPaper', 'Đường kẻ ô ly', { w: 220, h: 120 }],
-                  ['summaryBox', 'Khung Bài giải', { w: 260, h: 165, text: 'Bài giải' }],
-                  ['rect', 'Khung chữ nhật', { w: 180, h: 100 }],
-                  ['circle', 'Hình tròn nổi bật', { w: 110, h: 110 }],
-                ].map(([sh, lb, opts]) => (
-                  <button key={sh} type="button" onClick={() => onAddCanvas({ kind: 'shape', shape: sh, ...opts })}
-                    className="min-h-[38px] cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-2 text-left text-xs font-bold text-slate-700 hover:border-blue-400 hover:bg-blue-50">
-                    + {lb}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
-              <div className="mb-1 font-head text-sm font-extrabold text-slate-800">Sticker SVG Lớp 3</div>
-              <p className="mb-2 text-[11px] font-semibold text-slate-500">Bấm vào sticker để thả thẳng lên tờ A4</p>
-              <div className="grid grid-cols-4 gap-1.5">
-                {ICON_NAMES.map((ic) => (
-                  <button
-                    key={ic}
-                    type="button"
-                    title={ICON_LABELS[ic]}
-                    onClick={() => onAddCanvas({ kind: 'sticker', icon: ic, w: 76, h: 76 })}
-                    className="flex h-14 cursor-pointer flex-col items-center justify-center rounded-xl border border-slate-100 bg-slate-50/70 p-1 hover:border-amber-400 hover:bg-amber-50"
-                  >
-                    <Icon name={ic} size="30px" />
-                    <span className="mt-0.5 max-w-full truncate text-[9px] font-bold text-slate-600">{ICON_LABELS[ic]}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
+          <ElementsTab onAdd={onAdd} onAddCanvas={onAddCanvas} />
         )}
 
         {tab === 'text' && (

@@ -6,6 +6,11 @@ import Movable from './Movable'
 import { Face, Icon } from './icons'
 import { ChainBlock, ColorByBlock, MazeBlock, McqBlock, MeasureBlock, SpotFixBlock } from './NewBlocks'
 import { ExprBlock, LongDivisionBlock, SegmentDiagramSvg, StatsTableBlock, VizRowBlock } from './Grade3Blocks'
+import {
+  AreaCompareBlock, CipherBlock, MiniMarketBlock, MulWheelBlock,
+  PlaceValueBlock, ProbBoxBlock, PyramidBlock, RaceChainBlock,
+  RobotQuizBlock, RomanMazeBlock, RoundMachineBlock,
+} from './Grade3ActivityBlocks'
 import { calcVertical, evalExpr } from '../lib/math'
 
 export const SheetCtx = createContext(null)
@@ -718,7 +723,12 @@ function FooterBlock({ b, upd, lineArt, onDeleteBlock }) {
 export const BLOCK_TITLES = {
   fill: 'Điền số', vertical: 'Đặt tính', longdiv: 'Đặt tính chia', expr: 'Giá trị biểu thức',
   compare: 'So sánh', truefalse: 'Đúng / Sai', match: 'Nối hình', word: 'Toán lời văn',
-  statstable: 'Bảng số liệu', vizrow: 'Hình trực quan SVG', chain: 'Chuỗi phép tính', maze: 'Mê cung',
+  statstable: 'Bảng số liệu', vizrow: 'Hình trực quan SVG', placevalue: 'Bảng cấu tạo số',
+  cipher: 'Giải mã mật thư', roundmachine: 'Cỗ máy làm tròn số', mulwheel: 'Vòng quay bảng nhân – chia',
+  pyramid: 'Tháp số / Tam giác tích', romanmaze: 'Mê cung Số La Mã', racechain: 'Đường đua Gấp – Giảm',
+  areacompare: 'Cắt – Ghép & So sánh S', minimarket: 'Quầy hàng Siêu thị mini', probbox: 'Khung Xác suất',
+  robotquiz: 'Góc Rô-bốt đố em',
+  chain: 'Chuỗi phép tính', maze: 'Mê cung',
   colorby: 'Tô màu', spotfix: 'Sửa lỗi Rô-bốt', measure: 'Đo lường', mcq: 'Trắc nghiệm',
   selfeval: 'Góc tự đánh giá & Chinh phục', praise: 'Lời nhận xét thầy/cô', footer: 'Chân trang đánh giá',
 }
@@ -745,6 +755,17 @@ export function BlockShell({ b, index, exerciseNo, total, freeform = false }) {
     word: <WordBlock b={b} upd={upd} />,
     statstable: <StatsTableBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} selected={c.selected} onSelectTarget={c.onSelectTarget} />,
     vizrow: <VizRowBlock b={b} setItem={setItem} show={c.show} lineArt={c.lineArt} selected={c.selected} onSelectTarget={c.onSelectTarget} />,
+    placevalue: <PlaceValueBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} />,
+    cipher: <CipherBlock b={b} setItem={setItem} show={c.show} lineArt={c.lineArt} />,
+    roundmachine: <RoundMachineBlock b={b} setItem={setItem} show={c.show} lineArt={c.lineArt} />,
+    mulwheel: <MulWheelBlock b={b} setItem={setItem} show={c.show} lineArt={c.lineArt} />,
+    pyramid: <PyramidBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} />,
+    romanmaze: <RomanMazeBlock b={b} show={c.show} lineArt={c.lineArt} />,
+    racechain: <RaceChainBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} />,
+    areacompare: <AreaCompareBlock b={b} show={c.show} lineArt={c.lineArt} />,
+    minimarket: <MiniMarketBlock b={b} setItem={setItem} upd={upd} show={c.show} lineArt={c.lineArt} />,
+    probbox: <ProbBoxBlock b={b} setItem={setItem} show={c.show} lineArt={c.lineArt} />,
+    robotquiz: <RobotQuizBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} />,
     chain: <ChainBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} />,
     maze: <MazeBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} />,
     colorby: <ColorByBlock b={b} upd={upd} show={c.show} zoom={c.zoom} moveMode={c.moveMode} />,

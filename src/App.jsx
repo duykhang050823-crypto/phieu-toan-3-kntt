@@ -1074,6 +1074,8 @@ export default function App() {
                   selected={selected}
                   onSelect={handleSelectOnSheet}
                   onDeleteSelected={handleDeleteSelected}
+                  onDuplicateSelected={handleDuplicateSelected}
+                  onLayerSelected={handleToolbarLayer}
                   onToggleLock={handleToggleLock}
                   onUpdateBlockBox={onUpdateBlockBox}
                   onUpdateCanvasItem={updateCanvasItem}

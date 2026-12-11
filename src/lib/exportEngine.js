@@ -283,6 +283,80 @@ function buildBlockDocx(b, exNo, showAns) {
   } else if (b.type === 'mcq') {
     out.push(p(b.question || '', { size: 26 }))
     out.push(p((b.options || []).map((o, i) => `${o.key}. ${o.text}${showAns && b.correct === i ? ' (✓)' : ''}`).join('       '), { size: 26, bold: true }))
+  } else if (b.type === 'placevalue') {
+    const hdr = ['Chục nghìn', 'Nghìn', 'Trăm', 'Chục', 'Đơn vị', 'Viết số', 'Đọc số']
+    const rows = [
+      new TableRow({ children: hdr.map((h) => new TableCell({ borders: BOX_BORDERS, children: [p(h, { bold: true, align: AlignmentType.CENTER, size: 22 })] })) }),
+      ...(b.rows || []).map((r) => {
+        const d = String(r.num || '').replace(/\D/g, '').padStart(5, ' ').split('')
+        return new TableRow({
+          children: [
+            ...d.map((ch) => new TableCell({ borders: BOX_BORDERS, children: [p(r.hide === 'digits' ? (showAns ? (ch.trim() || '0') : '?') : ch.trim(), { align: AlignmentType.CENTER, size: 22, color: r.hide === 'digits' && showAns ? 'E11D48' : '111827' })] })),
+            new TableCell({ borders: BOX_BORDERS, children: [p(r.hide === 'num' ? (showAns ? String(r.num) : '?') : String(r.num), { align: AlignmentType.CENTER, bold: true, size: 22, color: r.hide === 'num' && showAns ? 'E11D48' : '111827' })] }),
+            new TableCell({ borders: BOX_BORDERS, children: [p(r.hide === 'read' ? (showAns ? (r.read || '') : '………………') : (r.read || ''), { size: 22, color: r.hide === 'read' && showAns ? 'E11D48' : '111827' })] }),
+          ],
+        })
+      }),
+    ]
+    out.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows }))
+  } else if (b.type === 'cipher') {
+    const items = b.items || []
+    out.push(p(items.map((it) => `(${it.letter}) ${it.expr} = ${showAns ? (evalExpr(it.expr) ?? '?') : '…'}`).join('   |   '), { size: 24 }))
+    out.push(p(`Từ khóa: ${showAns ? items.map((it) => it.letter).join(' ') : items.map(() => '[  ]').join(' ')}`, { size: 26, bold: true, color: showAns ? 'E11D48' : '111827' }))
+  } else if (b.type === 'roundmachine') {
+    ;(b.items || []).forEach((it) => {
+      const u = Number(it.unit) || 100
+      const res = Math.floor((Number(it.input) + u / 2) / u) * u
+      out.push(p(`${it.input}  —(${it.label})→  ${showAns ? res : '[  ?  ]'}`, { size: 25, bold: true, color: showAns ? 'E11D48' : '111827' }))
+    })
+  } else if (b.type === 'mulwheel') {
+    ;(b.items || []).forEach((w) => {
+      const line = (w.nums || []).map((v) => {
+        const res = w.op === ':' ? Math.round((v / w.factor) * 100) / 100 : v * w.factor
+        return `${v} ${w.op} ${w.factor} = ${showAns ? res : '…'}`
+      }).join('   ·   ')
+      out.push(p(line, { size: 24 }))
+    })
+  } else if (b.type === 'pyramid') {
+    const base = b.base || [12, 18, 15, 25]
+    const r2 = [base[0] + base[1], base[1] + base[2], base[2] + base[3]]
+    const r3 = [r2[0] + r2[1], r2[1] + r2[2]]
+    const top = r3[0] + r3[1]
+    out.push(p(b.mode === 'triangle'
+      ? `Tam giác tích 3 đỉnh (${(b.tri || [4, 6, 5]).join(', ')}) → 3 cạnh: ${showAns ? `${(b.tri?.[0] || 4) * (b.tri?.[1] || 6)}, ${(b.tri?.[0] || 4) * (b.tri?.[2] || 5)}, ${(b.tri?.[1] || 6) * (b.tri?.[2] || 5)}` : '?, ?, ?'}`
+      : `Tháp 4 tầng — Đáy: ${base.join(', ')} → Đỉnh: ${showAns ? top : '?'}`, { size: 25, bold: true }))
+  } else if (b.type === 'romanmaze') {
+    out.push(p((b.steps || []).map((s) => `${s.q}${showAns && s.ok ? ' (✓)' : ''}`).join('   |   '), { size: 25, bold: true }))
+  } else if (b.type === 'racechain') {
+    let cur = Number(b.start) || 12
+    const parts = [`[ ${cur} ]`]
+    ;(b.hops || []).forEach((h) => {
+      if (h.op === 'mul') cur *= h.val
+      else if (h.op === 'div') cur = Math.round((cur / h.val) * 100) / 100
+      else if (h.op === 'add') cur += h.val
+      else cur -= h.val
+      parts.push(`—(${h.label})→ [ ${showAns ? cur : ' ? '} ]`)
+    })
+    out.push(p(parts.join(' '), { size: 25, bold: true }))
+  } else if (b.type === 'areacompare') {
+    const areaOf = (s) => (s.shape === 'L' ? s.w * s.h - s.cutW * s.cutH : s.w * s.h)
+    const aL = areaOf(b.left || { shape: 'L', w: 5, h: 4, cutW: 2, cutH: 2 })
+    const aR = areaOf(b.right || { shape: 'rect', w: 4, h: 4 })
+    const sym = aL > aR ? '>' : aL < aR ? '<' : '='
+    out.push(p(`Diện tích Hình A (${showAns ? `${aL} cm²` : '? cm²'})   [ ${showAns ? sym : '  '} ]   Diện tích Hình B (${showAns ? `${aR} cm²` : '? cm²'})`, { size: 25, bold: true }))
+  } else if (b.type === 'minimarket') {
+    const items = b.items || []
+    const total = items.reduce((s, it) => s + (Number(it.price) || 0), 0)
+    const paid = Number(b.paid) || 100000
+    out.push(p(items.map((it) => `${it.name}: ${it.price} đ`).join('   |   '), { size: 24 }))
+    out.push(p(`Đưa: ${paid} đ · Tổng mua: ${showAns ? `${total} đ` : '…………'} · Tiền thừa: ${showAns ? `${Math.max(0, paid - total)} đ` : '…………'}`, { size: 25, bold: true }))
+  } else if (b.type === 'probbox') {
+    ;(b.items || []).forEach((it) => {
+      out.push(p(`${it.text}   →   ${showAns ? `[✓ ${it.ans}]` : '[ Chắc chắn / Có thể / Không thể ]'}`, { size: 24 }))
+    })
+  } else if (b.type === 'robotquiz') {
+    out.push(p(b.question || '', { size: 25 }))
+    out.push(p(`Trả lời: ${showAns ? (b.answer || '') : '………………………………………………………………'}`, { size: 25, bold: true, color: showAns ? 'E11D48' : '64748B' }))
   } else if (isEval) {
     const hiddenLv = Array.isArray(b.hiddenEvalLevels) ? b.hiddenEvalLevels : []
     const lvText = [
