@@ -53,7 +53,8 @@ export default function Movable({ pos, onMove, zoom = 1, moveMode = false, class
         onDoubleClick={(e) => { e.stopPropagation(); onMove({ x: 0, y: 0 }) }}
         title="Kéo để di chuyển vị trí (nhấp đúp để đặt lại vị trí gốc)"
         aria-label="Kéo để di chuyển vị trí"
-        className="no-print mv-handle absolute -left-2 -top-2 z-30 hidden h-5 w-5 cursor-grab items-center justify-center rounded-full border border-sky-500 bg-white text-sky-600 shadow group-hover/mv:flex active:cursor-grabbing"
+        data-html2canvas-ignore="true"
+        className="no-print print:hidden mv-handle absolute -left-2 -top-2 z-30 hidden h-5 w-5 cursor-grab items-center justify-center rounded-full border border-sky-500 bg-white text-sky-600 shadow group-hover/mv:flex active:cursor-grabbing"
       >
         <Move size={10} />
       </button>

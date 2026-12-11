@@ -205,11 +205,60 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .dline { height: 2.1em; border-bottom: 0.14em dotted #475569; display: flex; align-items: flex-end; padding-bottom: 0.1em; }
 .foot-card { border: 0.12em solid var(--accent); border-radius: 0.9em; padding: 0.35em 0.7em; background: var(--soft); }
 
-/* ===== In ấn: ẩn toàn bộ công cụ Canva, khung chọn xanh, chấm góc & đường căn lề ===== */
+/* ===== Trạng thái xuất sạch (.export-clean): ẩn 100% khung căn chỉnh, viền thiết kế & nút phụ trợ khi chụp PNG / In ===== */
+.export-clean .no-print,
+.export-clean [data-html2canvas-ignore="true"],
+.export-clean .block-tools,
+.export-clean .mv-handle {
+  display: none !important;
+}
+.export-clean .movable-item {
+  box-shadow: none !important;
+  outline: none !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+  --tw-ring-offset-shadow: 0 0 #0000 !important;
+}
+.export-clean .canvas-box,
+.export-clean .canvas-selected {
+  outline: none !important;
+  box-shadow: none !important;
+}
+.export-clean .block-shell,
+.export-clean .block-shell:hover,
+.export-clean .block-shell.is-selected {
+  border-color: transparent !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+.export-clean .sel-item,
+.export-clean .sel-item:hover,
+.export-clean .sel-item.is-sel {
+  outline: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.export-clean .editable:hover,
+.export-clean .editable.is-editing {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.export-clean .icon-ghost {
+  border-color: transparent !important;
+}
+.export-clean .icon-slot:hover {
+  background: transparent !important;
+}
+
+/* ===== In ấn: giữ 100% màu nền chuẩn (exact), ẩn toàn bộ công cụ thiết kế, khung chọn & viền Tự do ===== */
 @page { margin: 0; }
 @media print {
+  *, *::before, *::after, html, body, .sheet, .sheet * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
   html, body, #root { height: auto !important; background: #fff !important; }
-  .no-print, aside, .app-toolbar { display: none !important; }
+  .no-print, [data-html2canvas-ignore="true"], aside, .app-toolbar, .mv-handle { display: none !important; }
   .app-shell { display: block !important; height: auto !important; overflow: visible !important; }
   .preview-scroll, .studio-canvas { overflow: visible !important; padding: 0 !important; background: #fff !important; background-image: none !important; height: auto !important; }
   .a4-paper-shell { box-shadow: none !important; outline: none !important; border-radius: 0 !important; }
@@ -223,17 +272,23 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .sel-item, .sel-item:hover, .sel-item.is-sel { outline: none !important; background: transparent !important; box-shadow: none !important; }
   .block-tools { display: none !important; }
   .editable:hover, .editable.is-editing { background: transparent !important; box-shadow: none !important; }
+  .icon-ghost { border-color: transparent !important; }
   .icon-slot:hover { background: transparent !important; }
-  .movable-item, .canvas-box { box-shadow: none !important; outline: none !important; }
+  .movable-item, .canvas-box, .canvas-selected {
+    box-shadow: none !important;
+    outline: none !important;
+    --tw-ring-shadow: 0 0 #0000 !important;
+    --tw-ring-offset-shadow: 0 0 #0000 !important;
+  }
   .block-shell { break-inside: avoid; page-break-inside: avoid; }
 
-  /* Tắt giữ màu nền khi in */
-  .sheet.print-no-bg { -webkit-print-color-adjust: economy !important; print-color-adjust: economy !important; background: #fff !important; }
+  /* Tắt giữ màu nền khi in (chỉ khi người dùng chủ động tắt) */
+  .sheet.print-no-bg { background: #fff !important; }
   .sheet.print-no-bg .bg-layer-color,
   .sheet.print-no-bg .bg-layer-pattern { display: none !important; }
 
   /* Chế độ in tiết kiệm mực: ẩn toàn bộ màu nền & ảnh nền, giữ khung viền nét mảnh */
-  .sheet.print-eco { -webkit-print-color-adjust: economy !important; print-color-adjust: economy !important; background: #fff !important; }
+  .sheet.print-eco { background: #fff !important; }
   .sheet.print-eco .bg-layer-color,
   .sheet.print-eco .bg-layer-pattern { display: none !important; }
   .sheet.print-eco .frame { border-width: 1.5px !important; border-color: #1f2937 !important; background: #fff !important; }
