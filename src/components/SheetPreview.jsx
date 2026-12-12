@@ -490,7 +490,20 @@ export default function SheetPreview({
                   onActivate?.()
                   onSelect({ id: 'header', kind: 'header', pageId: page.id })
                 }}
-                style={{ fontSize: meta.headerFontPt ? `${meta.headerFontPt}pt` : undefined }}
+                style={{
+                  fontSize: meta.headerStyle?.fontSize ? `${meta.headerStyle.fontSize}pt` : (meta.headerFontPt ? `${meta.headerFontPt}pt` : undefined),
+                  fontFamily: meta.headerStyle?.fontFamily || undefined,
+                  color: meta.headerStyle?.color || undefined,
+                  backgroundColor: meta.headerStyle?.bg && meta.headerStyle.bg !== 'transparent' ? meta.headerStyle.bg : undefined,
+                  borderColor: meta.headerStyle?.borderColor || undefined,
+                  borderStyle: meta.headerStyle?.borderColor && meta.headerStyle?.borderStyle !== 'none' ? (meta.headerStyle.borderStyle || 'solid') : undefined,
+                  borderWidth: meta.headerStyle?.borderColor && meta.headerStyle?.borderStyle !== 'none' ? `${meta.headerStyle.borderWidth ?? 2}px` : undefined,
+                  borderRadius: meta.headerStyle?.radius != null ? `${meta.headerStyle.radius}px` : undefined,
+                  opacity: meta.headerStyle?.opacity != null ? meta.headerStyle.opacity : undefined,
+                  padding: (meta.headerStyle?.bg && meta.headerStyle.bg !== 'transparent') || (meta.headerStyle?.borderColor && meta.headerStyle?.borderStyle !== 'none') ? '0.45em 0.65em' : undefined,
+                  WebkitPrintColorAdjust: 'exact',
+                  printColorAdjust: 'exact',
+                }}
                 className={`sel-item relative z-10 mb-3 rounded-xl ${borderTile && !hideBorder ? 'mt-3' : ''} ${isSelTarget('header') ? 'is-sel' : ''}`}
               >
                 {isSelTarget('header') && (

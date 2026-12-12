@@ -226,8 +226,16 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .export-clean .block-shell,
 .export-clean .block-shell:hover,
 .export-clean .block-shell.is-selected {
-  border-color: transparent !important;
   box-shadow: none !important;
+}
+.export-clean .block-shell:not(.has-custom-border),
+.export-clean .block-shell:not(.has-custom-border):hover,
+.export-clean .block-shell:not(.has-custom-border).is-selected {
+  border-color: transparent !important;
+}
+.export-clean .block-shell:not(.has-custom-bg),
+.export-clean .block-shell:not(.has-custom-bg):hover,
+.export-clean .block-shell:not(.has-custom-bg).is-selected {
   background: transparent !important;
 }
 /* QUAN TRỌNG: Tuyệt đối KHÔNG ghi đè background của .sel-item để giữ nguyên màu nền .badge, .foot-card, .title-band */
@@ -268,7 +276,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .page-wrapper.print-skip { display: none !important; }
   .sheet { box-shadow: none !important; margin: 0 !important; height: 296mm !important; min-height: 296mm !important; overflow: hidden !important; }
   .land .sheet { height: 209mm !important; min-height: 209mm !important; }
-  .block-shell, .block-shell:hover, .block-shell.is-selected { border-color: transparent !important; box-shadow: none !important; background: transparent !important; }
+  .block-shell, .block-shell:hover, .block-shell.is-selected { box-shadow: none !important; }
+  .block-shell:not(.has-custom-border), .block-shell:not(.has-custom-border):hover, .block-shell:not(.has-custom-border).is-selected { border-color: transparent !important; }
+  .block-shell:not(.has-custom-bg), .block-shell:not(.has-custom-bg):hover, .block-shell:not(.has-custom-bg).is-selected { background: transparent !important; }
   /* QUAN TRỌNG: Không ghi đè background của .sel-item để .badge, .foot-card, .title-band giữ trọn màu nền khi in PDF */
   .sel-item, .sel-item:hover, .sel-item.is-sel { outline: none !important; box-shadow: none !important; }
   .block-tools { display: none !important; }

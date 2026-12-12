@@ -6,7 +6,7 @@ const waitNextFrame = () => new Promise((resolve) => requestAnimationFrame(() =>
 // để 100% nền màu (.badge, .foot-card, .title-band, bảng...) không bao giờ mất nền khi vẽ canvas
 function snapshotAndLockColors(root) {
   const restored = []
-  const targets = root.querySelectorAll('.badge, .foot-card, .title-band, .box-given, .group-oval, th, td')
+  const targets = root.querySelectorAll('.badge, .foot-card, .title-band, .box-given, .group-oval, .block-shell.has-custom-bg, .block-shell.has-custom-border, .canvas-box > div, header, th, td')
   targets.forEach((node) => {
     const cs = window.getComputedStyle(node)
     const prevBg = node.style.backgroundColor

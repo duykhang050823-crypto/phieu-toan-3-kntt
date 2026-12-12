@@ -311,7 +311,19 @@ export function CanvasItemContent({ item, onUpdate, lineArt, show = false }) {
 
   if (item.kind === 'mathviz') {
     return (
-      <div className="h-full w-full" style={{ opacity: st.opacity ?? 1 }}>
+      <div
+        className="h-full w-full"
+        style={{
+          backgroundColor: st.bg && st.bg !== 'transparent' ? st.bg : 'transparent',
+          borderColor: st.borderColor && st.borderStyle !== 'none' ? st.borderColor : 'transparent',
+          borderStyle: st.borderColor && st.borderStyle !== 'none' ? (st.borderStyle || 'solid') : 'none',
+          borderWidth: st.borderColor && st.borderStyle !== 'none' ? `${st.borderWidth ?? 2}px` : 0,
+          borderRadius: st.radius != null ? `${st.radius}px` : '8px',
+          opacity: st.opacity ?? 1,
+          WebkitPrintColorAdjust: 'exact',
+          printColorAdjust: 'exact',
+        }}
+      >
         <MathVisualizer item={item} onUpdate={onUpdate} lineArt={lineArt} show={show} />
       </div>
     )
@@ -331,8 +343,18 @@ export function CanvasItemContent({ item, onUpdate, lineArt, show = false }) {
   if (item.kind === 'g3frame') {
     return (
       <div
-        className="h-full w-full bg-transparent"
-        style={{ opacity: st.opacity ?? 1, fontSize: st.fontSize ? `${st.fontSize}pt` : undefined }}
+        className="h-full w-full"
+        style={{
+          backgroundColor: st.bg && st.bg !== 'transparent' ? st.bg : 'transparent',
+          borderColor: st.borderColor && st.borderStyle !== 'none' ? st.borderColor : 'transparent',
+          borderStyle: st.borderColor && st.borderStyle !== 'none' ? (st.borderStyle || 'solid') : 'none',
+          borderWidth: st.borderColor && st.borderStyle !== 'none' ? `${st.borderWidth ?? 2}px` : 0,
+          borderRadius: st.radius != null ? `${st.radius}px` : undefined,
+          opacity: st.opacity ?? 1,
+          fontSize: st.fontSize ? `${st.fontSize}pt` : undefined,
+          WebkitPrintColorAdjust: 'exact',
+          printColorAdjust: 'exact',
+        }}
       >
         <G3FrameContent item={item} onUpdate={onUpdate} lineArt={lineArt} />
       </div>

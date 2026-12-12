@@ -861,6 +861,9 @@ export function BlockShell({ b, index, exerciseNo, total, freeform = false }) {
   const st = b.style || {}
   const selected = c.selectedId === b.id
 
+  const hasCustomBg = Boolean(st.bg && st.bg !== 'transparent')
+  const hasCustomBorder = Boolean(st.borderColor && st.borderStyle !== 'none')
+
   const customStyle = {
     fontFamily: st.fontFamily || undefined,
     fontSize: st.fontSize ? `${st.fontSize}pt` : undefined,
@@ -870,16 +873,18 @@ export function BlockShell({ b, index, exerciseNo, total, freeform = false }) {
     textDecoration: st.underline ? 'underline' : undefined,
     textAlign: st.align || undefined,
     lineHeight: st.lineHeight || undefined,
-    backgroundColor: st.bg || undefined,
-    borderColor: st.borderColor || undefined,
-    borderStyle: st.borderStyle || undefined,
-    borderWidth: st.borderColor ? (st.borderWidth ?? 2) : undefined,
+    backgroundColor: hasCustomBg ? st.bg : undefined,
+    borderColor: hasCustomBorder ? st.borderColor : undefined,
+    borderStyle: hasCustomBorder ? (st.borderStyle || 'solid') : undefined,
+    borderWidth: hasCustomBorder ? `${st.borderWidth ?? 2}px` : undefined,
     borderRadius: st.radius != null ? `${st.radius}px` : undefined,
     opacity: st.opacity != null ? st.opacity : undefined,
     width: !freeform && st.boxWidth ? `${st.boxWidth}px` : undefined,
     maxWidth: !freeform ? '100%' : undefined,
     minHeight: !freeform && st.minHeight ? `${st.minHeight}px` : undefined,
     columnSpan: evalType ? 'all' : undefined,
+    WebkitPrintColorAdjust: 'exact',
+    printColorAdjust: 'exact',
   }
 
   if (b.hidden) {
@@ -905,7 +910,7 @@ export function BlockShell({ b, index, exerciseNo, total, freeform = false }) {
       ref={sectionRef}
       data-block-id={b.id}
       onMouseDown={(e) => { e.stopPropagation(); c.onSelect?.(b.id, 'block') }}
-      className={`block-shell group flex-none ${over ? 'drop-over' : ''} ${selected && !freeform ? 'is-selected' : ''} ${freeform ? 'h-full !mb-0' : ''}`}
+      className={`block-shell group flex-none ${over ? 'drop-over' : ''} ${selected && !freeform ? 'is-selected' : ''} ${freeform ? 'h-full !mb-0' : ''} ${hasCustomBg ? 'has-custom-bg' : ''} ${hasCustomBorder ? 'has-custom-border' : ''}`}
       style={customStyle}
       draggable={!freeform && drag}
       onDragStart={(e) => { if (freeform) return; e.dataTransfer.setData('text/plain', b.id); c.dragId.current = b.id }}

@@ -334,7 +334,7 @@ export default function App() {
       return { id: 'frame', kind: 'shape', style: {}, locked: false, raw: null, pageId: pg.id }
     }
     if (selected.kind === 'header' || selected.kind === 'headerPart') {
-      return { id: selected.id, kind: 'text', style: {}, locked: false, raw: null, pageId: pg.id }
+      return { id: selected.id, kind: 'text', isHeader: true, style: sheet.meta.headerStyle || {}, locked: false, raw: null, pageId: pg.id }
     }
     if (selected.kind === 'block' || selected.kind === 'blockPart' || selected.kind === 'blockItem') {
       const b = pg.blocks.find((x) => x.id === selected.id)
@@ -342,12 +342,14 @@ export default function App() {
     }
     const c = (pg.canvasItems || []).find((x) => x.id === selected.id)
     return c ? { id: c.id, kind: c.kind, shape: c.shape, style: c.style || {}, locked: !!c.locked, raw: c, pageId: pg.id } : null
-  }, [selected, pages, resolvedPages])
+  }, [selected, pages, resolvedPages, sheet.meta.headerStyle])
 
   const handleToolbarStyle = (patch) => {
     if (!selectedObj) return
-    if (selected.kind === 'block') {
-      updateBlock(selected.pageId, selected.id, (b) => ({ ...b, style: { ...(b.style || {}), ...patch } }), 'style')
+    if (selectedObj.isHeader) {
+      setMeta({ headerStyle: { ...(sheet.meta.headerStyle || {}), ...patch } }, 'header-style')
+    } else if (selectedObj.kind === 'block') {
+      updateBlock(selectedObj.pageId, selectedObj.targetId || selectedObj.id, (b) => ({ ...b, style: { ...(b.style || {}), ...patch } }), 'style')
     } else {
       updateCanvasItem(selected.pageId, selected.id, (c) => ({ ...c, style: { ...(c.style || {}), ...patch } }), 'style')
     }
