@@ -4,7 +4,7 @@ import Editable from './Editable'
 import IconSlot from './IconSlot'
 import Movable from './Movable'
 import { BlockShell, isEvalBlock, SheetCtx } from './Blocks'
-import { AlignmentGuides, CanvasBox, CanvasItemContent, wasJustTransforming } from './CanvasLayer'
+import { AlignmentGuides, CanvasBox, CanvasItemContent, markTransformEnd, wasJustTransforming } from './CanvasLayer'
 import { PAGE_BORDERS, THEMES } from '../lib/themes'
 import { BG_PATTERNS } from '../lib/backgrounds'
 import { GOALS, lessonByNo } from '../data/curriculum'
@@ -236,6 +236,7 @@ export default function SheetPreview({
     show: !!ctx.show,
     lineArt,
     lineStyle: meta.lineStyle || 'dotted',
+    baseFontPt: meta.fontPt || 13,
     zoom,
     moveMode,
     selected: selected?.pageId === page.id ? selected : null,
@@ -260,6 +261,43 @@ export default function SheetPreview({
 
   const hPos = meta.headerPos || {}
   const setHPos = (k, pos) => setMeta({ headerPos: { ...hPos, [k]: pos } }, `hp_${k}`)
+
+  const headerRef = useRef(null)
+  const startHeaderResize = (dir) => (e) => {
+    e.stopPropagation()
+    e.preventDefault()
+    onActivate?.()
+    onSelect({ id: 'header', kind: 'header', pageId: page.id })
+    const el = headerRef.current
+    if (!el) return
+    const z = zoom || 1
+    const rect = el.getBoundingClientRect()
+    const origW = Math.max(160, rect.width / z)
+    const origH = Math.max(48, rect.height / z)
+    const origPt = Number(meta.headerFontPt) || Number(meta.fontPt) || 13
+    const sx = e.clientX
+    const sy = e.clientY
+    const move = (ev) => {
+      const dx = (ev.clientX - sx) / z
+      const dy = (ev.clientY - sy) / z
+      const wRatio = dir.includes('w') ? (origW - dx) / origW : (origW + dx) / origW
+      const hRatio = dir.includes('n') ? (origH - dy) / origH : (origH + dy) / origH
+      const ratio = Math.max(0.4, Math.abs(wRatio - 1) >= Math.abs(hRatio - 1) ? wRatio : hRatio)
+      const nextPt = Math.round(Math.max(8, Math.min(36, origPt * ratio)) * 10) / 10
+      setMeta({ headerFontPt: nextPt }, 'header-resize')
+    }
+    const up = () => {
+      markTransformEnd()
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
+      window.removeEventListener('mouseup', up)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
+    window.addEventListener('mouseup', up)
+  }
 
   let exCounter = 0
   const exerciseNos = blocks.map((b) => (isEvalBlock(b.type) ? null : ++exCounter))
@@ -446,13 +484,32 @@ export default function SheetPreview({
 
             {page.showHeader && (
               <header
+                ref={headerRef}
                 onMouseDown={(e) => {
                   e.stopPropagation()
                   onActivate?.()
                   onSelect({ id: 'header', kind: 'header', pageId: page.id })
                 }}
+                style={{ fontSize: meta.headerFontPt ? `${meta.headerFontPt}pt` : undefined }}
                 className={`sel-item relative z-10 mb-3 rounded-xl ${borderTile && !hideBorder ? 'mt-3' : ''} ${isSelTarget('header') ? 'is-sel' : ''}`}
               >
+                {isSelTarget('header') && (
+                  <div data-html2canvas-ignore="true" className="no-print print:hidden pointer-events-none absolute inset-0 z-20 rounded-xl">
+                    {[
+                      ['nw', '-left-1.5 -top-1.5 cursor-nwse-resize'],
+                      ['ne', '-right-1.5 -top-1.5 cursor-nesw-resize'],
+                      ['se', '-right-1.5 -bottom-1.5 cursor-nwse-resize'],
+                      ['sw', '-left-1.5 -bottom-1.5 cursor-nesw-resize'],
+                    ].map(([dir, cls]) => (
+                      <span
+                        key={dir}
+                        onPointerDown={startHeaderResize(dir)}
+                        title="Kéo góc để phóng to/thu nhỏ phần đầu phiếu"
+                        className={`pointer-events-auto absolute h-2.5 w-2.5 rounded-full border-[1.5px] border-indigo-600 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.28)] transition-transform hover:scale-125 ${cls}`}
+                      />
+                    ))}
+                  </div>
+                )}
                 {(!hiddenHeaderParts.has('school') || !hiddenHeaderParts.has('date')) && (
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4 font-semibold">
                     {!hiddenHeaderParts.has('school') && (
@@ -565,11 +622,12 @@ export default function SheetPreview({
             return (
               <CanvasBox
                 key={b.id}
-                item={{ ...box, id: b.id, autoHeight: true }}
+                item={{ ...box, id: b.id, kind: 'block', style: b.style, autoHeight: true }}
                 selected={selected?.pageId === page.id && selected?.id === b.id}
                 zoom={zoom}
                 sheetW={sheetW}
                 sheetH={sheetH}
+                baseFontPt={meta.fontPt || 13}
                 otherRects={allRects.filter((r) => r.id !== b.id)}
                 onSelect={() => { onActivate?.(); onSelect({ id: b.id, kind: 'block', pageId: page.id }) }}
                 onChange={(patch, k) => onUpdateBlockBox(page.id, b.id, patch, k)}
@@ -577,6 +635,7 @@ export default function SheetPreview({
                 onDelete={() => onDeleteSelected?.(false)}
                 onDuplicate={() => onDuplicateSelected?.()}
                 onLayer={(d) => onLayerSelected?.(d)}
+                onToggleHide={(hid) => ctx.ub(b.id, (x) => ({ ...x, hidden: hid }))}
                 onUnlock={() => onToggleLock?.()}
               >
                 <BlockShell b={b} index={i} exerciseNo={exerciseNos[i]} total={blocks.length} freeform />
@@ -593,6 +652,7 @@ export default function SheetPreview({
               zoom={zoom}
               sheetW={sheetW}
               sheetH={sheetH}
+              baseFontPt={meta.fontPt || 13}
               otherRects={allRects.filter((r) => r.id !== item.id)}
               onSelect={() => { onActivate?.(); onSelect({ id: item.id, kind: 'canvas', pageId: page.id }) }}
               onChange={(patch, k) => onUpdateCanvasItem(page.id, item.id, (c) => ({ ...c, ...patch }), k)}

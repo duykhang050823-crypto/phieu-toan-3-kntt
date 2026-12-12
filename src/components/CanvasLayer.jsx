@@ -63,8 +63,10 @@ let _lastTransformEndTs = 0
 export const markTransformEnd = () => { _lastTransformEndTs = performance.now() }
 export const wasJustTransforming = () => performance.now() - _lastTransformEndTs < 120
 
+const clampFontPt = (pt) => Math.round(Math.max(8, Math.min(36, pt)) * 10) / 10
+
 export function CanvasBox({
-  item, selected, zoom, sheetW, sheetH, otherRects,
+  item, selected, zoom, sheetW, sheetH, otherRects, baseFontPt = 13,
   onSelect, onChange, onGuides, onDelete, onDuplicate, onLayer, onToggleHide, onUnlock, children,
 }) {
   const boxRef = useRef(null)
@@ -108,15 +110,30 @@ export function CanvasBox({
     if (item.locked) return
     const sx = e.clientX, sy = e.clientY
     const orig = { x: item.x, y: item.y, w: item.w, h: item.h }
+    const isCorner = dir.length === 2
+    const isHoriz = dir === 'e' || dir === 'w'
+    const hasScalableText = !['sticker', 'g3sticker', 'image', 'mathviz'].includes(item.kind)
+    const origFontPt = Number(item.style?.fontSize) || (item.kind === 'shape' && item.shape === 'ribbon' ? 16 : baseFontPt)
+
     const move = (ev) => {
       const dx = (ev.clientX - sx) / zoom
       const dy = (ev.clientY - sy) / zoom
       let { x, y, w, h } = orig
-      if (dir.includes('e')) w = Math.max(36, orig.w + dx)
-      if (dir.includes('s')) h = Math.max(28, orig.h + dy)
-      if (dir.includes('w')) { const nw = Math.max(36, orig.w - dx); x = orig.x + (orig.w - nw); w = nw }
-      if (dir.includes('n')) { const nh = Math.max(28, orig.h - dy); y = orig.y + (orig.h - nh); h = nh }
-      onChange({ x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) }, 'resize')
+      if (dir.includes('e')) w = Math.max(48, orig.w + dx)
+      if (dir.includes('s')) h = Math.max(32, orig.h + dy)
+      if (dir.includes('w')) { const nw = Math.max(48, orig.w - dx); x = orig.x + (orig.w - nw); w = nw }
+      if (dir.includes('n')) { const nh = Math.max(32, orig.h - dy); y = orig.y + (orig.h - nh); h = nh }
+
+      const patch = { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) }
+      if (hasScalableText && orig.w > 0) {
+        const ratio = w / orig.w
+        if (isCorner) {
+          patch.style = { ...(item.style || {}), fontSize: clampFontPt(origFontPt * ratio) }
+        } else if (isHoriz && ratio < 0.85) {
+          patch.style = { ...(item.style || {}), fontSize: clampFontPt(origFontPt * (ratio / 0.85)) }
+        }
+      }
+      onChange(patch, 'resize')
     }
     const up = () => {
       markTransformEnd()
@@ -313,7 +330,10 @@ export function CanvasItemContent({ item, onUpdate, lineArt, show = false }) {
 
   if (item.kind === 'g3frame') {
     return (
-      <div className="h-full w-full bg-transparent" style={{ opacity: st.opacity ?? 1 }}>
+      <div
+        className="h-full w-full bg-transparent"
+        style={{ opacity: st.opacity ?? 1, fontSize: st.fontSize ? `${st.fontSize}pt` : undefined }}
+      >
         <G3FrameContent item={item} onUpdate={onUpdate} lineArt={lineArt} />
       </div>
     )

@@ -1,8 +1,9 @@
-﻿import React, { createContext, useContext, useState } from 'react'
+﻿import React, { createContext, useContext, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, GripVertical, Minus, Plus, Trash2 } from 'lucide-react'
 import Editable from './Editable'
 import IconSlot from './IconSlot'
 import Movable from './Movable'
+import { markTransformEnd } from './CanvasLayer'
 import { Face, Icon } from './icons'
 import { ChainBlock, ColorByBlock, MazeBlock, McqBlock, MeasureBlock, SpotFixBlock } from './NewBlocks'
 import { ExprBlock, LongDivisionBlock, SegmentDiagramSvg, StatsTableBlock, VizRowBlock } from './Grade3Blocks'
@@ -737,12 +738,88 @@ export const BLOCK_TITLES = {
 
 export const isEvalBlock = (type) => type === 'selfeval' || type === 'praise' || type === 'footer'
 
+const FLOW_HANDLES = [
+  { id: 'nw', cls: '-left-1.5 -top-1.5 cursor-nwse-resize' },
+  { id: 'ne', cls: '-right-1.5 -top-1.5 cursor-nesw-resize' },
+  { id: 'se', cls: '-right-1.5 -bottom-1.5 cursor-nwse-resize' },
+  { id: 'sw', cls: '-left-1.5 -bottom-1.5 cursor-nesw-resize' },
+  { id: 'e', cls: '-right-1.5 top-1/2 -translate-y-1/2 cursor-ew-resize' },
+  { id: 'w', cls: '-left-1.5 top-1/2 -translate-y-1/2 cursor-ew-resize' },
+  { id: 's', cls: 'left-1/2 -bottom-1.5 -translate-x-1/2 cursor-ns-resize' },
+]
+const clampBlockPt = (pt) => Math.round(Math.max(8, Math.min(36, pt)) * 10) / 10
+
 export function BlockShell({ b, index, exerciseNo, total, freeform = false }) {
   const c = useC()
+  const sectionRef = useRef(null)
   const [drag, setDrag] = useState(false)
   const [over, setOver] = useState(false)
   const upd = (fn, key) => c.ub(b.id, fn, key)
   const setItem = (i, p) => upd((x) => ({ ...x, items: x.items.map((o, j) => (j === i ? { ...o, ...p } : o)) }))
+
+  const startFlowResize = (dir) => (e) => {
+    e.stopPropagation()
+    e.preventDefault()
+    c.onSelect?.(b.id, 'block')
+    const el = sectionRef.current
+    if (!el) return
+    const z = c.zoom || 1
+    const rect = el.getBoundingClientRect()
+    const parentRect = el.parentElement?.getBoundingClientRect()
+    const origW = Math.max(120, rect.width / z)
+    const origH = Math.max(48, rect.height / z)
+    const maxW = parentRect ? Math.max(origW, parentRect.width / z) : origW
+    const origFontPt = Number(b.style?.fontSize) || c.baseFontPt || 13
+    const sx = e.clientX
+    const sy = e.clientY
+    const isCorner = dir.length === 2
+    const isHoriz = dir === 'e' || dir === 'w'
+
+    const move = (ev) => {
+      const dx = (ev.clientX - sx) / z
+      const dy = (ev.clientY - sy) / z
+      let nextW = origW
+      let nextH = origH
+      if (dir.includes('e')) nextW = Math.max(180, Math.min(maxW, origW + dx))
+      if (dir.includes('w')) nextW = Math.max(180, Math.min(maxW, origW - dx))
+      if (dir.includes('s')) nextH = Math.max(48, origH + dy)
+      if (dir.includes('n')) nextH = Math.max(48, origH - dy)
+
+      const stylePatch = {}
+      if (isCorner) {
+        const wRatio = nextW / origW
+        const hRatio = nextH / origH
+        // Khi khung đang full-width và người dùng kéo góc xuống/lên, cho phép phóng to/thu nhỏ cỡ chữ theo hướng kéo mạnh hơn
+        const ratio = Math.abs(wRatio - 1) >= Math.abs(hRatio - 1) ? wRatio : hRatio
+        stylePatch.fontSize = clampBlockPt(origFontPt * ratio)
+        stylePatch.boxWidth = nextW >= maxW - 8 ? undefined : Math.round(nextW)
+      } else if (isHoriz) {
+        stylePatch.boxWidth = nextW >= maxW - 8 ? undefined : Math.round(nextW)
+        const ratio = nextW / origW
+        if (ratio < 0.85) {
+          stylePatch.fontSize = clampBlockPt(origFontPt * (ratio / 0.85))
+        }
+      } else if (dir === 's') {
+        stylePatch.minHeight = Math.round(nextH)
+      }
+
+      upd((x) => ({ ...x, style: { ...(x.style || {}), ...stylePatch } }), 'flow-resize')
+    }
+
+    const up = () => {
+      markTransformEnd()
+      c.onSelect?.(b.id, 'block')
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
+      window.removeEventListener('mouseup', up)
+    }
+
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
+    window.addEventListener('mouseup', up)
+  }
 
   const evalType = isEvalBlock(b.type)
 
@@ -799,16 +876,19 @@ export function BlockShell({ b, index, exerciseNo, total, freeform = false }) {
     borderWidth: st.borderColor ? (st.borderWidth ?? 2) : undefined,
     borderRadius: st.radius != null ? `${st.radius}px` : undefined,
     opacity: st.opacity != null ? st.opacity : undefined,
+    width: !freeform && st.boxWidth ? `${st.boxWidth}px` : undefined,
+    maxWidth: !freeform ? '100%' : undefined,
+    minHeight: !freeform && st.minHeight ? `${st.minHeight}px` : undefined,
     columnSpan: evalType ? 'all' : undefined,
   }
 
   if (b.hidden) {
     return (
-      <div className="no-print flex items-center justify-between rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-500" style={{ columnSpan: 'all' }}>
+      <div data-html2canvas-ignore="true" className="no-print print:hidden flex items-center justify-between rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-500" style={{ columnSpan: 'all' }}>
         <span>Đang ẩn: {BLOCK_TITLES[b.type] || b.prompt} (không hiện khi in)</span>
         <div className="flex items-center gap-1">
           <button type="button" onClick={() => upd((x) => ({ ...x, hidden: false }))}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-slate-700 hover:bg-amber-50">
+            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700">
             <Eye size={13} /> Hiện lại
           </button>
           <button type="button" onClick={() => c.del(b.id)}
@@ -822,6 +902,7 @@ export function BlockShell({ b, index, exerciseNo, total, freeform = false }) {
 
   return (
     <section
+      ref={sectionRef}
       data-block-id={b.id}
       onMouseDown={(e) => { e.stopPropagation(); c.onSelect?.(b.id, 'block') }}
       className={`block-shell group flex-none ${over ? 'drop-over' : ''} ${selected && !freeform ? 'is-selected' : ''} ${freeform ? 'h-full !mb-0' : ''}`}
@@ -833,7 +914,24 @@ export function BlockShell({ b, index, exerciseNo, total, freeform = false }) {
       onDragLeave={() => setOver(false)}
       onDrop={(e) => { if (freeform) return; e.preventDefault(); setOver(false); setDrag(false); c.reorder(c.dragId.current, b.id) }}
     >
-      <div className="block-tools no-print" style={{ fontSize: '12px' }}>
+      {/* Tay nắm kéo chỉnh kích thước (góc & cạnh) trực tiếp ngay trong chế độ Xếp gọn */}
+      {!freeform && selected && (
+        <div
+          data-html2canvas-ignore="true"
+          className="no-print print:hidden pointer-events-none absolute inset-0 z-20 rounded-[inherit]"
+        >
+          {FLOW_HANDLES.map((h) => (
+            <span
+              key={h.id}
+              onPointerDown={startFlowResize(h.id)}
+              title="Kéo góc để phóng to/thu nhỏ cả chữ & khung, kéo cạnh để đổi chiều rộng/cao"
+              className={`pointer-events-auto absolute h-2.5 w-2.5 rounded-full border-[1.5px] border-indigo-600 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.28)] transition-transform hover:scale-125 ${h.cls}`}
+            />
+          ))}
+        </div>
+      )}
+
+      <div data-html2canvas-ignore="true" className="block-tools no-print print:hidden" style={{ fontSize: '12px' }}>
         <span className="tool-label">{BLOCK_TITLES[b.type] || b.type}</span>
         {!freeform && (
           <>
@@ -857,14 +955,13 @@ export function BlockShell({ b, index, exerciseNo, total, freeform = false }) {
           </>
         ) : null}
 
-        {evalType && (
-          <button type="button" className="tbtn !w-auto gap-0.5 px-1.5 font-bold" title="Ẩn khung này" aria-label="Ẩn khung" onClick={() => upd((x) => ({ ...x, hidden: true }))}>
-            <EyeOff size={13} /> Ẩn
-          </button>
-        )}
+        <button type="button" className="tbtn" title="Ẩn khối này" aria-label="Ẩn khối" onClick={() => upd((x) => ({ ...x, hidden: true }))}>
+          <EyeOff size={13} />
+        </button>
 
         <button type="button" className="tbtn" aria-label="Nhân bản" title="Nhân bản (Ctrl+D)" onClick={() => c.dup(b.id)}><Copy size={14} /></button>
-        <button type="button" className="tbtn !text-rose-600" aria-label="Xóa (Delete / Backspace)" title="Xóa (Delete / Backspace)" onClick={() => c.del(b.id)}><Trash2 size={14} /></button>
+        <span className="mx-0.5 h-3.5 w-px bg-slate-200" />
+        <button type="button" className="tbtn !text-rose-600 hover:!bg-rose-50" aria-label="Xóa (Delete / Backspace)" title="Xóa (Delete / Backspace)" onClick={() => c.del(b.id)}><Trash2 size={14} /></button>
       </div>
 
       {evalType ? (

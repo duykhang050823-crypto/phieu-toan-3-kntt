@@ -295,7 +295,12 @@ export default function App() {
   }, [activePage, land, updatePage])
 
   const onUpdateBlockBox = useCallback((pid, id, patch, key) => {
-    updateBlock(pid, id, (b) => ({ ...b, box: { ...(b.box || { x: 56, y: 200, w: 680, h: 160, rotate: 0, z: 12 }), ...patch } }), key)
+    const { style: nextStyle, ...boxPatch } = patch || {}
+    updateBlock(pid, id, (b) => ({
+      ...b,
+      box: { ...(b.box || { x: 56, y: 200, w: 680, h: 160, rotate: 0, z: 12 }), ...boxPatch },
+      ...(nextStyle ? { style: { ...(b.style || {}), ...nextStyle } } : {}),
+    }), key)
   }, [updateBlock])
 
   // Tổng hợp dữ liệu động cho "Trang Đáp án GV" trực tiếp từ toàn bộ các trang phiếu học sinh (không bao giờ lệch dữ liệu)
