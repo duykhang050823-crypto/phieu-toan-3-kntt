@@ -257,7 +257,7 @@ export default function ElementsTab({ onAdd, onAddCanvas }) {
       {subTab === 'stickers' && (
         <div className="rounded-2xl border border-slate-200/90 bg-white p-3 shadow-xs">
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-xs font-extrabold tracking-tight text-slate-900">60 Sticker SVG Lớp 3</span>
+            <span className="text-xs font-extrabold tracking-tight text-slate-900">100 Sticker SVG Lớp 3</span>
             <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">Trong suốt 100%</span>
           </div>
           <div className="thin-scroll mb-2.5 flex gap-1 overflow-x-auto pb-1">

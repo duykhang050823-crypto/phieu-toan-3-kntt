@@ -5,17 +5,25 @@ import { normalizeVi } from './themes'
 const svgData = (w, h, body) =>
   `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'>${body}</svg>`)}")`
 
-const patCss = (w, h, body) => ({
-  backgroundImage: svgData(w, h, body),
-  backgroundSize: `${w}px ${h}px`,
-  backgroundRepeat: 'repeat',
-})
+const patCss = (w, h, body, fullPage = false) =>
+  fullPage
+    ? {
+        backgroundImage: svgData(w, h, body),
+        backgroundSize: '100% 100%',
+        backgroundRepeat: 'no-repeat',
+      }
+    : {
+        backgroundImage: svgData(w, h, body),
+        backgroundSize: `${w}px ${h}px`,
+        backgroundRepeat: 'repeat',
+      }
 
 // ============================================================================
-// A. 50 HỌA TIẾT NỀN LẶP LẠI (5 NHÓM × 10 MẪU) + 'none'
+// A. 60 HỌA TIẾT NỀN PHIẾU (10 NỀN CHUYÊN BIỆT LỚP 3 + 50 HỌA TIẾT CƠ BẢN) + 'none'
 // ============================================================================
 export const PATTERN_CATEGORIES = [
-  { id: 'all', label: 'Tất cả (50)' },
+  { id: 'all', label: 'Tất cả (60)' },
+  { id: 'g3_special', label: 'Chuyên biệt Lớp 3 (10)' },
   { id: 'study', label: 'Giấy vở' },
   { id: 'geo', label: 'Hình học' },
   { id: 'nature', label: 'Thiên nhiên' },
@@ -23,8 +31,20 @@ export const PATTERN_CATEGORIES = [
   { id: 'decor', label: 'Động vật & Trang trí' },
 ]
 
-// [id, cat, name, w, h, svgBody]
+// [id, cat, name, w, h, svgBody, fullPage?]
 const RAW_PATTERNS = [
+  // 0. 10 Kiểu Nền phiếu chuyên biệt Lớp 3 (sáng rõ vùng viết, tiết kiệm mực in)
+  ['g3_white_clean', 'g3_special', 'Giấy trắng tinh (mặc định)', 16, 16, ''],
+  ['g3_dotgrid', 'g3_special', 'Dot-grid Bullet Journal siêu mờ', 18, 18, "<circle cx='9' cy='9' r='1.1' fill='#64748b' opacity='0.38'/>"],
+  ['g3_math5mm', 'g3_special', 'Ô ly Toán học 5mm mờ', 19, 19, "<path d='M19 0H0v19' fill='none' stroke='#60a5fa' stroke-width='0.65' opacity='0.42'/>"],
+  ['g3_notebook_line', 'g3_special', 'Giấy kẻ ngang sổ tay nhẹ', 40, 26, "<path d='M0 25.5h40' stroke='#94a3b8' stroke-width='0.8' opacity='0.45'/>"],
+  ['g3_parchment_edge', 'g3_special', 'Giấy da cổ / Bản đồ kho báu (viền)', 794, 1123, "<rect x='8' y='8' width='778' height='1107' rx='18' fill='none' stroke='#d97706' stroke-width='16' opacity='0.12'/><rect x='22' y='22' width='750' height='1079' rx='12' fill='none' stroke='#b45309' stroke-width='2' stroke-dasharray='10 6' opacity='0.22'/><g opacity='0.14' stroke='#92400e' fill='none'><circle cx='725' cy='1055' r='34' stroke-width='1.5'/><path d='M725 1015v80M685 1055h80' stroke-width='1.2'/><polygon points='725,1022 732,1055 718,1055' fill='#b45309'/></g>", true],
+  ['g3_orbit_corners', 'g3_special', 'Quỹ đạo & Chòm sao 4 góc', 794, 1123, "<g fill='none' stroke='#4f46e5' opacity='0.18'><circle cx='0' cy='0' r='120' stroke-width='1.5' stroke-dasharray='6 6'/><circle cx='0' cy='0' r='165' stroke-width='1'/><circle cx='794' cy='0' r='115' stroke-width='1.5' stroke-dasharray='5 5'/><circle cx='0' cy='1123' r='115' stroke-width='1.5' stroke-dasharray='5 5'/><circle cx='794' cy='1123' r='135' stroke-width='1.5' stroke-dasharray='6 6'/></g><g fill='#f59e0b' opacity='0.3'><circle cx='96' cy='72' r='4'/><circle cx='710' cy='68' r='3.5'/><circle cx='74' cy='1040' r='3.5'/><circle cx='704' cy='1032' r='4.5'/></g>", true],
+  ['g3_comic_halftone', 'g3_special', 'Chấm Comic (Halftone) 2 góc chéo', 794, 1123, "<g fill='#2563eb' opacity='0.16'><circle cx='24' cy='24' r='6'/><circle cx='46' cy='24' r='5'/><circle cx='68' cy='24' r='3.8'/><circle cx='90' cy='24' r='2.6'/><circle cx='24' cy='46' r='5'/><circle cx='46' cy='46' r='3.8'/><circle cx='68' cy='46' r='2.6'/><circle cx='24' cy='68' r='3.8'/><circle cx='46' cy='68' r='2.5'/><circle cx='24' cy='90' r='2.5'/></g><g fill='#f59e0b' opacity='0.22'><circle cx='770' cy='1099' r='6'/><circle cx='748' cy='1099' r='5'/><circle cx='726' cy='1099' r='3.8'/><circle cx='704' cy='1099' r='2.6'/><circle cx='770' cy='1077' r='5'/><circle cx='748' cy='1077' r='3.8'/><circle cx='726' cy='1077' r='2.6'/><circle cx='770' cy='1055' r='3.8'/><circle cx='748' cy='1055' r='2.5'/><circle cx='770' cy='1033' r='2.5'/></g>", true],
+  ['g3_stem_coord', 'g3_special', 'Lưới tọa độ STEM / Kĩ thuật', 60, 60, "<path d='M15 0v60M30 0v60M45 0v60M0 15h60M0 30h60M0 45h60' stroke='#38bdf8' stroke-width='0.45' opacity='0.32'/><path d='M60 0H0v60' fill='none' stroke='#0284c7' stroke-width='0.9' opacity='0.38'/>"],
+  ['g3_vn_sea_footer', 'g3_special', 'Sóng biển & Đảo Việt Nam (chân trang)', 794, 1123, "<g opacity='0.24'><path d='M0 1072Q130 1044 265 1070T530 1068T794 1064V1123H0z' fill='#bae6fd'/><path d='M0 1094Q160 1072 320 1096T640 1092T794 1088V1123H0z' fill='#38bdf8'/><path d='M620 1072q26-34 52 0z' fill='#10b981'/><path d='M674 1072q18-22 36 0z' fill='#059669'/><circle cx='726' cy='1028' r='16' fill='#fde047'/></g>", true],
+  ['g3_geo_margins', 'g3_special', 'Hình học (Tam giác, Lục giác) dọc lề', 794, 1123, "<g fill='none' stroke='#6366f1' stroke-width='1.3' opacity='0.18'><polygon points='18,140 30,162 6,162'/><polygon points='18,340 28,346 28,358 18,364 8,358 8,346'/><path d='M10 560v18h18M10 572h6v6'/><polygon points='18,780 30,802 6,802'/><polygon points='776,220 788,242 764,242'/><polygon points='776,460 786,466 786,478 776,484 766,478 766,466'/><path d='M766 680v18h18M766 692h6v6'/><polygon points='776,900 788,922 764,922'/></g>", true],
+
   // 1. Giấy vở & Học tập (10)
   ['oly', 'study', 'Ô ly 4×4 chuẩn tiểu học', 48, 48, "<path d='M12 0v48M24 0v48M36 0v48M0 12h48M0 24h48M0 36h48' stroke='#93c5fd' stroke-width='0.6' opacity='0.65'/><path d='M48 0v48M0 48h48' stroke='#3b82f6' stroke-width='1.2' opacity='0.8'/>"],
   ['oly5', 'study', 'Ô ly 5×5 kẻ vuông', 50, 50, "<path d='M10 0v50M20 0v50M30 0v50M40 0v50M0 10h50M0 20h50M0 30h50M0 40h50' stroke='#a5b4fc' stroke-width='0.55' opacity='0.6'/><path d='M50 0v50M0 50h50' stroke='#6366f1' stroke-width='1.1' opacity='0.75'/>"],
@@ -89,13 +109,13 @@ const RAW_PATTERNS = [
 export const BG_PATTERNS = {
   none: { id: 'none', cat: 'all', name: 'Không họa tiết', css: {}, searchKey: 'khong hoa tiet none' },
   ...Object.fromEntries(
-    RAW_PATTERNS.map(([id, cat, name, w, h, body]) => [
+    RAW_PATTERNS.map(([id, cat, name, w, h, body, fullPage]) => [
       id,
       {
         id,
         cat,
         name,
-        css: patCss(w, h, body),
+        css: body ? patCss(w, h, body, !!fullPage) : {},
         searchKey: normalizeVi(`${name} ${cat} ${id}`),
       },
     ]),

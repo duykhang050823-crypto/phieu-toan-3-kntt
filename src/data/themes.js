@@ -11,7 +11,11 @@ export function normalizeVi(str = '') {
 }
 
 export const THEME_CATEGORIES = [
-  { id: 'all', label: 'Tất cả (100)' },
+  { id: 'all', label: 'Tất cả (124)' },
+  { id: 'comic', label: 'Truyện tranh & Siêu anh hùng' },
+  { id: 'pixel', label: 'Game Pixel & Lập trình' },
+  { id: 'dino', label: 'Khủng long & Thám hiểm' },
+  { id: 'washi', label: 'Sổ tay Washi Tape' },
   { id: 'vietnam', label: 'Khám phá Việt Nam' },
   { id: 'stem', label: 'STEM & Rô-bốt' },
   { id: 'detective', label: 'Thám tử & Giải mã' },
@@ -26,6 +30,38 @@ export const THEME_CATEGORIES = [
 
 // [id, cat, name, desc, accent, secondary, soft, band, paper, deco4, border, frame, lineArt]
 const RAW_THEMES = [
+  // A. Truyện tranh & Siêu anh hùng Toán học (6)
+  ['comic_hero_blue', 'comic', 'Siêu anh hùng Xanh – Vàng', 'Khung truyện tranh Comic năng động, chấm halftone góc', '#1d4ed8', '#eab308', '#eff6ff', '#fef08a', '#ffffff', ['star', 'rocket', 'robot', 'sun'], 'solid_bold', 'solid', false],
+  ['comic_orange_navy', 'comic', 'Biệt đội Cam – Navy', 'Bảng hiệu Comic cam rực – xanh navy cá tính lớp 3', '#ea580c', '#1e3a8a', '#fff7ed', '#dbeafe', '#fffdf9', ['rocket', 'star', 'cube', 'sun'], 'zigzag', 'solid', false],
+  ['comic_purple_mint', 'comic', 'Biệt đội Tím – Bạc hà', 'Tím siêu năng lực – xanh bạc hà tươi sáng hiện đại', '#7c3aed', '#10b981', '#f5f3ff', '#d1fae5', '#fcfbff', ['star', 'planet', 'robot', 'balloon'], 'double_offset', 'solid', false],
+  ['comic_lightning', 'comic', 'Tia chớp Siêu tính nhẩm', 'Vàng tia chớp – đỏ nổi bật tinh thần chinh phục', '#b45309', '#dc2626', '#fefce8', '#fee2e2', '#fffef8', ['sun', 'star', 'rocket', 'drum'], 'solid_bold', 'solid', false],
+  ['comic_starburst', 'comic', 'Bùng nổ Ngôi sao Comic', 'Xanh lam điện – hồng cam rực rỡ kiểu truyện tranh', '#0284c7', '#f97316', '#f0f9ff', '#ffedd5', '#ffffff', ['star', 'balloon', 'sun', 'robot'], 'stars', 'solid', false],
+  ['comic_detective', 'comic', 'Thám tử Truyện tranh', 'Xanh ngọc đậm – vàng bảng hiệu phá án sắc nét', '#0f766e', '#ca8a04', '#f0fdfa', '#fef08a', '#fafefe', ['book', 'star', 'pencil', 'robot'], 'chamfer', 'solid', false],
+
+  // B. Đấu trường Game Pixel & Lập trình nhí (6)
+  ['pixel_arena', 'pixel', 'Đấu trường Pixel Level 3', 'Khối vuông bo nhẹ phong cách game học tập XP xanh lục', '#15803d', '#0284c7', '#f0fdf4', '#dcfce7', '#fafefb', ['cube', 'star', 'robot', 'box'], 'chamfer', 'solid', false],
+  ['pixel_craft', 'pixel', 'Thế giới Khối vuông Craft', 'Xanh cỏ Pixel – nâu đất gỗ quen thuộc, dịu mắt', '#166534', '#92400e', '#ecfdf5', '#fef3c7', '#fafef9', ['cube', 'tree', 'box', 'star'], 'chain_link', 'solid', false],
+  ['pixel_xp3', 'pixel', 'Thanh điểm XP Chinh phục', 'Chàm công nghệ – xanh ngọc năng lượng lên cấp', '#4338ca', '#0d9488', '#eef2ff', '#ccfbf1', '#fafaff', ['robot', 'star', 'cube', 'rocket'], 'double_offset', 'solid', false],
+  ['pixel_coder', 'pixel', 'Lập trình nhí 8-bit', 'Xanh cyan màn hình code – tím neon dịu tinh tế', '#0891b2', '#7c3aed', '#ecfeff', '#ede9fe', '#f8feff', ['robot', 'cube', 'star', 'pencil'], 'chamfer', 'solid', false],
+  ['pixel_quest', 'pixel', 'Nhiệm vụ Kho báu 8-bit', 'Vàng xu game – xanh navy sâu sắc nét rõ chữ', '#ca8a04', '#1e3a8a', '#fefce8', '#dbeafe', '#fffef9', ['star', 'cube', 'box', 'planet'], 'solid_bold', 'solid', false],
+  ['pixel_cyber', 'pixel', 'Học viện Rô-bốt Pixel', 'Tím indigo hiện đại – cam điểm thưởng nổi bật', '#6d28d9', '#ea580c', '#f5f3ff', '#ffedd5', '#ffffff', ['robot', 'rocket', 'cube', 'star'], 'corner_robot', 'solid', false],
+
+  // C. Thế giới Khủng long & Nhà thám hiểm (6)
+  ['dino_trex', 'dino', 'Công viên Khủng long T-Rex', 'Xanh rêu rừng cổ đại – cam đất thám hiểm khỏe khoắn', '#166534', '#c2410c', '#f0fdf4', '#ffedd5', '#fafdf8', ['tree', 'leaf', 'sun', 'star'], 'vines', 'solid', false],
+  ['dino_fern', 'dino', 'Rừng dương xỉ tiền sử', 'Xanh lá rêu trầm – vàng cát ấm áp dễ đọc', '#15803d', '#a16207', '#ecfccb', '#fef08a', '#fcfdf8', ['leaf', 'tree', 'mushroom', 'sun'], 'corner_leaf', 'solid', false],
+  ['dino_fossil', 'dino', 'Bản đồ Hóa thạch cổ', 'Nâu gỗ cổ điển – vàng cát khảo cổ tinh tế', '#78350f', '#ca8a04', '#fef3c7', '#fde68a', '#fffdf6', ['star', 'leaf', 'book', 'sun'], 'sketch_hand', 'dashed', false],
+  ['dino_volcano', 'dino', 'Thung lũng Núi lửa nhỏ', 'Đỏ đất nham thạch – xanh rêu thiên nhiên cân bằng', '#b91c1c', '#15803d', '#fef2f2', '#dcfce7', '#fffdfb', ['sun', 'tree', 'star', 'leaf'], 'zigzag', 'solid', false],
+  ['dino_safari', 'dino', 'Chuyến đi Safari Lớp 3', 'Vàng ô-liu dã ngoại – nâu gỗ bản đồ khám phá', '#4d7c0f', '#92400e', '#f7fee7', '#fef3c7', '#fcfef8', ['tree', 'squirrel', 'leaf', 'sun'], 'dash_dot', 'dashed', false],
+  ['dino_camp', 'dino', 'Trại Khảo cổ nhí', 'Xanh thông rừng – cam lửa trại ấm áp sinh động', '#0f766e', '#ea580c', '#f0fdfa', '#fed7aa', '#fafefe', ['tree', 'star', 'cloud', 'leaf'], 'bunting_flags', 'solid', false],
+
+  // D. Sổ tay Washi Tape & Học viện Sáng tạo (6)
+  ['washi_check', 'washi', 'Washi Tape Caro Học trò', 'Phong cách Bullet Journal dán băng dính caro xanh dương', '#2563eb', '#f59e0b', '#eff6ff', '#fef3c7', '#ffffff', ['pencil', 'book', 'star', 'flower'], 'stitch', 'dashed', false],
+  ['washi_stars', 'washi', 'Washi Tape Ngôi sao vàng', 'Sổ tay sáng tạo dán băng dính sao tím – vàng tinh tế', '#6d28d9', '#eab308', '#f5f3ff', '#fef9c3', '#ffffff', ['star', 'pencil', 'book', 'cloud'], 'soft_shadow', 'solid', false],
+  ['washi_polka', 'washi', 'Washi Tape Chấm bi Mint', 'Xanh bạc hà chấm bi sạch sẽ, gọn gàng hiện đại', '#0d9488', '#ec4899', '#f0fdfa', '#fce7f3', '#ffffff', ['flower', 'pencil', 'star', 'leaf'], 'dotted', 'dotted', false],
+  ['washi_spiral', 'washi', 'Sổ tay Lò xo Kẹp giấy', 'Xanh navy cổ điển – viền sổ tay học thuật tinh gọn', '#1e40af', '#0284c7', '#eff6ff', '#e0f2fe', '#ffffff', ['book', 'pencil', 'cube', 'star'], 'classic_notebook', 'solid', false],
+  ['washi_pastel', 'washi', 'Góc Ghi chú Pastel Lớp 3', 'Cam đào dịu nhẹ – xanh trời sáng tạo không rối mắt', '#ea580c', '#0284c7', '#fff7ed', '#e0f2fe', '#fffefb', ['pencil', 'star', 'apple', 'book'], 'soft_round', 'solid', false],
+  ['washi_academy', 'washi', 'Học viện Sáng tạo nhí', 'Indigo học thuật – xanh ngọc tươi mới chuẩn studio', '#4f46e5', '#0d9488', '#eef2ff', '#ccfbf1', '#ffffff', ['book', 'pencil', 'cube', 'star'], 'double', 'double', false],
+
   // 1. Khám phá Việt Nam (10)
   ['vn_fansipan', 'vietnam', 'Đỉnh Phan-xi-păng', 'Xanh núi Tây Bắc – cam bình minh chinh phục', '#0f766e', '#ea580c', '#f0fdfa', '#fed7aa', '#fafefe', ['tree', 'cloud', 'sun', 'star'], 'zigzag', 'solid', false],
   ['vn_cantho', 'vietnam', 'Cầu Cần Thơ', 'Xanh sông Hậu – vàng nắng phương Nam rực rỡ', '#0369a1', '#ca8a04', '#e0f2fe', '#fef08a', '#f8fdff', ['boat', 'sun', 'cloud', 'leaf'], 'wave', 'solid', false],
