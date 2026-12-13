@@ -766,7 +766,15 @@ export default function App() {
 
   return (
     <div className="app-shell flex h-full flex-col lg:flex-row">
-      <style>{`@page{size:A4 ${land ? 'landscape' : 'portrait'};margin:0}`}</style>
+      <style>{`
+        @page { size: A4 ${land ? 'landscape' : 'portrait'}; margin: 0 !important; }
+        @media print {
+          html, body, #root, .app-shell, main, .preview-scroll, .studio-canvas, .zoom-wrap, .a4-paper-shell, .page-wrapper {
+            width: ${land ? '297mm' : '210mm'} !important;
+            max-width: ${land ? '297mm' : '210mm'} !important;
+          }
+        }
+      `}</style>
 
       {/* Cột trái kiểu Studio: Thanh icon cố định + Ngăn kéo thu gọn & kéo giãn mượt mà */}
       <aside
