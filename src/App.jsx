@@ -1114,7 +1114,7 @@ export default function App() {
         {/* Vùng làm việc Đa trang (Studio Canvas dịu mắt với dot-grid 18px) */}
         <div ref={scroller} onMouseDown={() => { if (!wasJustTransforming()) setSelected(null) }} className="preview-scroll studio-canvas min-h-0 flex-1 overflow-auto p-8 pb-28">
           <ErrorBoundary zone="Khung thiết kế phiếu A4" onRecover={() => setSelected(null)}>
-            <div className="zoom-wrap mx-auto w-fit" style={{ zoom }}>
+            <div className="zoom-wrap mx-auto w-fit" style={{ '--preview-zoom': zoom }}>
               {resolvedPages.map((pg, idx) => (
                 <SheetPreview
                   key={pg.id}
@@ -1153,7 +1153,7 @@ export default function App() {
               ))}
 
               {/* Thanh + Thêm trang mới kiểu Canva */}
-              <div className="no-print mt-2 flex items-center justify-center gap-2" style={{ fontSize: '13px' }}>
+              <div data-html2canvas-ignore="true" className="no-print print:hidden mt-2 flex items-center justify-center gap-2" style={{ fontSize: '13px' }}>
                 <button type="button" onClick={() => st.addPage('blank')}
                   className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl border-2 border-dashed border-slate-400 bg-white/90 px-5 font-extrabold text-slate-700 shadow-xs hover:border-amber-500 hover:bg-amber-50 hover:text-amber-900">
                   <FilePlus2 size={17} /> + Thêm trang mới (Bài tập mở rộng)
@@ -1168,7 +1168,7 @@ export default function App() {
         </div>
 
         {/* Thanh Zoom nổi góc dưới phải */}
-        <div className="no-print fixed bottom-4 right-5 z-40 flex items-center gap-1.5 rounded-2xl border border-slate-300 bg-white/95 px-3 py-1.5 shadow-xl backdrop-blur-xs">
+        <div data-html2canvas-ignore="true" className="no-print print:hidden fixed bottom-4 right-5 z-40 flex items-center gap-1.5 rounded-2xl border border-slate-300 bg-white/95 px-3 py-1.5 shadow-xl backdrop-blur-xs">
           <button type="button" aria-label="Thu nhỏ" onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.1).toFixed(2)))} className="tbtn"><ZoomOut size={15} /></button>
           <input type="range" aria-label="Mức thu phóng" min={50} max={150} value={Math.round(zoom * 100)} onChange={(e) => setZoom(Number(e.target.value) / 100)} className="w-20 cursor-pointer accent-amber-500" />
           <span className="w-10 text-center text-xs font-extrabold text-slate-700">{Math.round(zoom * 100)}%</span>
