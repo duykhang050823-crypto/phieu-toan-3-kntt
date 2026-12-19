@@ -1,5 +1,6 @@
-import React, { useState } from 'react'
-import { SlidersHorizontal } from 'lucide-react'
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { SlidersHorizontal, X } from 'lucide-react'
 import { Icon } from './icons'
 import {
   AngleGeoSvg, AreaGridSvg, CalendarSvg, CircleGeoSvg, FlowCalcSvg, FractionSvg,
@@ -111,7 +112,7 @@ export function ClockSvg({ p, lineArt, show }) {
 }
 
 /* ---------- 2. TIA SỐ TỰ ĐỘNG ---------- */
-function NumLineSvg({ p, lineArt }) {
+function NumLineSvg({ p, lineArt, show = false }) {
   const start = Number(p.start) || 0
   const step = Number(p.step) || 1
   const count = Math.max(3, Math.min(9, Number(p.count) || 6))
@@ -133,7 +134,9 @@ function NumLineSvg({ p, lineArt }) {
             {isBlank ? (
               <g>
                 <rect x={x - 20} y="41" width="40" height="32" rx="7" fill="#fff" stroke="#000" strokeWidth="2" />
-                <text x={x} y="62" textAnchor="middle" fontSize="15" fontWeight="800" fill={lineArt ? '#000' : '#94a3b8'}>?</text>
+                <text x={x} y="62" textAnchor="middle" fontSize="15" fontWeight="800" fill={show ? '#e11d48' : (lineArt ? '#000' : '#94a3b8')}>
+                  {show ? val : '?'}
+                </text>
               </g>
             ) : (
               <text x={x} y="62" textAnchor="middle" fontSize="16" fontWeight="800" fill="#000">{val}</text>
@@ -195,13 +198,13 @@ function ScaleSvg({ p, lineArt }) {
 }
 
 /* ---------- 4. SƠ ĐỒ TÁCH – GỘP SỐ ---------- */
-function PartWholeSvg({ p, lineArt }) {
+function PartWholeSvg({ p, lineArt, show = false }) {
   const hide = p.hide || 'total'
   const node = (cx, cy, val, isHide, fill) => (
     <g>
       <circle cx={cx} cy={cy} r="24" fill={isHide || lineArt ? '#fff' : fill} stroke="#000" strokeWidth="2.5" />
-      <text x={cx} y={cy + 6} textAnchor="middle" fontSize="18" fontWeight="800" fill={isHide && !lineArt ? '#94a3b8' : '#000'}>
-        {isHide ? '?' : val}
+      <text x={cx} y={cy + 6} textAnchor="middle" fontSize="18" fontWeight="800" fill={isHide && show ? '#e11d48' : (isHide && !lineArt ? '#94a3b8' : '#000')}>
+        {isHide ? (show ? val : '?') : val}
       </text>
     </g>
   )
@@ -217,7 +220,7 @@ function PartWholeSvg({ p, lineArt }) {
 }
 
 /* ---------- 5. HÌNH KHỐI & ĐƯỜNG GẤP KHÚC / THƯỚC ---------- */
-function ShapeRulerSvg({ p, lineArt }) {
+function ShapeRulerSvg({ p, lineArt, show = false }) {
   const mode = p.mode || 'polyline'
   if (['cylinder', 'sphere', 'cube', 'box'].includes(mode)) {
     const names = { cylinder: 'Khối trụ', sphere: 'Khối cầu', cube: 'Khối lập phương', box: 'Khối hộp chữ nhật' }
@@ -231,7 +234,7 @@ function ShapeRulerSvg({ p, lineArt }) {
   if (mode === 'ruler') {
     const len = Math.max(2, Math.min(10, Number(p.rulerLen) || 7))
     return (
-      <svg viewBox="0 0 240 82" className="h-full w-full" aria-label="Thước kẻ cm">
+      <svg viewBox="0 0 240 88" className="h-full w-full" aria-label="Thước kẻ cm">
         <g transform="translate(14, 6)">
           <rect x="0" y="4" width={len * 20 - 10} height="16" rx="2" fill={lineArt ? '#fff' : '#fbbf24'} stroke="#000" strokeWidth="2" />
           <polygon points={`${len * 20 - 10},4 ${len * 20},12 ${len * 20 - 10},20`} fill={lineArt ? '#fff' : '#fde68a'} stroke="#000" strokeWidth="2" />
@@ -245,13 +248,19 @@ function ShapeRulerSvg({ p, lineArt }) {
           </g>
         ))}
         <text x="225" y="70" textAnchor="end" fontSize="9" fontWeight="800" fill="#000">{p.unit || 'cm'}</text>
+        {show && (
+          <text x="120" y="86" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#e11d48">
+            Độ dài: {len} {p.unit || 'cm'}
+          </text>
+        )}
       </svg>
     )
   }
   // polyline ABCD
   const u = p.unit || 'cm'
+  const totalLen = (Number(p.ab ?? 4) || 0) + (Number(p.bc ?? 5) || 0) + (Number(p.cd ?? 3) || 0)
   return (
-    <svg viewBox="0 0 260 116" className="h-full w-full" aria-label="Đường gấp khúc ABCD">
+    <svg viewBox="0 0 260 120" className="h-full w-full" aria-label="Đường gấp khúc ABCD">
       <polyline points="22,86 92,30 168,82 238,28" fill="none" stroke="#000" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
       {[['A', 22, 86, -4, 18], ['B', 92, 30, 0, -10], ['C', 168, 82, 0, 18], ['D', 238, 28, 4, -10]].map(([lb, x, y, dx, dy]) => (
         <g key={lb}>
@@ -262,13 +271,21 @@ function ShapeRulerSvg({ p, lineArt }) {
       <text x="48" y="50" textAnchor="middle" fontSize="13" fontWeight="800" fill={lineArt ? '#000' : '#0369a1'}>{p.ab ?? 4} {u}</text>
       <text x="134" y="48" textAnchor="middle" fontSize="13" fontWeight="800" fill={lineArt ? '#000' : '#0369a1'}>{p.bc ?? 5} {u}</text>
       <text x="212" y="68" textAnchor="middle" fontSize="13" fontWeight="800" fill={lineArt ? '#000' : '#0369a1'}>{p.cd ?? 3} {u}</text>
+      {show && (
+        <text x="130" y="114" textAnchor="middle" fontSize="11.5" fontWeight="800" fill="#e11d48">
+          Độ dài ABCD = {totalLen} {u}
+        </text>
+      )}
     </svg>
   )
 }
 
 /* ---------- Bảng chỉnh thông số trực quan ---------- */
-function ParamEditor({ vizType, params, onChange }) {
-  const set = (patch) => onChange({ ...params, ...patch })
+export function ParamEditor({ vizType, params, onChange }) {
+  const set = (patch) => {
+    const fieldKey = Object.keys(patch).sort().join(',')
+    onChange({ ...params, ...patch }, fieldKey)
+  }
   if (vizType === 'clock') {
     return (
       <div className="flex flex-col gap-2">
@@ -389,16 +406,149 @@ function ParamEditor({ vizType, params, onChange }) {
   )
 }
 
-export default function MathVisualizer({ item, onUpdate, lineArt, show = false }) {
-  const [open, setOpen] = useState(false)
+/* ---------- Hộp thoại Popover chỉnh Thông số qua Portal (chống cắt overflow:hidden & chống mất chọn) ---------- */
+export function MathParamPopover({ open, anchorRef, vizType, params, onChange, onClose, title = 'Thông số hình Toán' }) {
+  const popoverRef = useRef(null)
+  const [pos, setPos] = useState({ top: 0, left: 0, ready: false })
+
+  const reposition = useCallback(() => {
+    const anchor = anchorRef?.current
+    if (!anchor) return
+    const rect = anchor.getBoundingClientRect()
+    const popEl = popoverRef.current
+    const popW = popEl?.offsetWidth || 288
+    const popH = popEl?.offsetHeight || 240
+    const pad = 12
+    const vw = window.innerWidth
+    const vh = window.innerHeight
+
+    let top = rect.bottom + 8
+    if (top + popH + pad > vh && rect.top - popH - 8 >= pad) {
+      top = rect.top - popH - 8
+    }
+    top = Math.max(pad, Math.min(top, Math.max(pad, vh - popH - pad)))
+
+    let left = rect.left
+    if (left + popW + pad > vw) {
+      left = rect.right - popW
+    }
+    left = Math.max(pad, Math.min(left, Math.max(pad, vw - popW - pad)))
+
+    setPos({ top: Math.round(top), left: Math.round(left), ready: true })
+  }, [anchorRef])
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setPos((prev) => (prev.ready ? { ...prev, ready: false } : prev))
+      return
+    }
+    reposition()
+    const rafId = requestAnimationFrame(reposition)
+    window.addEventListener('scroll', reposition, true)
+    window.addEventListener('resize', reposition)
+    let ro = null
+    if (popoverRef.current && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(reposition)
+      ro.observe(popoverRef.current)
+    }
+    return () => {
+      cancelAnimationFrame(rafId)
+      window.removeEventListener('scroll', reposition, true)
+      window.removeEventListener('resize', reposition)
+      ro?.disconnect()
+    }
+  }, [open, reposition, vizType, params])
+
+  // Chỉ đóng khi bấm ngoài vùng bảng hoặc nhấn Esc (không đóng đột ngột khi thao tác trong bảng)
+  useEffect(() => {
+    if (!open) return
+    const handleOutside = (e) => {
+      const target = e.target
+      if (popoverRef.current?.contains(target)) return
+      if (anchorRef?.current?.contains(target)) return
+      onClose?.()
+    }
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopPropagation()
+        e.stopImmediatePropagation()
+        onClose?.()
+      }
+    }
+    document.addEventListener('pointerdown', handleOutside, true)
+    window.addEventListener('keydown', handleKeyDown, true)
+    return () => {
+      document.removeEventListener('pointerdown', handleOutside, true)
+      window.removeEventListener('keydown', handleKeyDown, true)
+    }
+  }, [open, anchorRef, onClose])
+
+  if (!open || typeof document === 'undefined') return null
+
+  return createPortal(
+    <div
+      ref={popoverRef}
+      role="dialog"
+      aria-label={title}
+      data-html2canvas-ignore="true"
+      data-param-popover="true"
+      onPointerDown={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+      className="no-print print:hidden w-72 max-w-[calc(100vw-24px)] max-h-[calc(100vh-24px)] overflow-y-auto rounded-2xl border border-slate-200/95 bg-white p-3.5 text-slate-800 shadow-2xl shadow-slate-900/20"
+      style={{
+        position: 'fixed',
+        top: `${pos.top}px`,
+        left: `${pos.left}px`,
+        zIndex: 9999,
+        fontSize: '12px',
+        visibility: pos.ready ? 'visible' : 'hidden',
+      }}
+    >
+      <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+        <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-900">
+          <SlidersHorizontal size={13} className="text-indigo-600" />
+          {title}
+        </span>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onPointerDown={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={(e) => { e.stopPropagation(); onClose?.() }}
+            className="cursor-pointer rounded-lg bg-indigo-600 px-2.5 py-0.5 text-[11px] font-bold text-white transition-colors hover:bg-indigo-700"
+          >
+            Xong
+          </button>
+          <button
+            type="button"
+            aria-label="Đóng bảng thông số"
+            title="Đóng (Esc)"
+            onPointerDown={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={(e) => { e.stopPropagation(); onClose?.() }}
+            className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      </div>
+      <ParamEditor vizType={vizType} params={params || {}} onChange={onChange} />
+    </div>,
+    document.body,
+  )
+}
+
+export default function MathVisualizer({ item, lineArt, show = false }) {
   const p = item.params || {}
   return (
-    <div className="group/viz relative h-full w-full select-none">
+    <div className="relative h-full w-full select-none">
       {item.vizType === 'clock' && <ClockSvg p={p} lineArt={lineArt} show={show} />}
-      {item.vizType === 'numline' && <NumLineSvg p={p} lineArt={lineArt} />}
+      {item.vizType === 'numline' && <NumLineSvg p={p} lineArt={lineArt} show={show} />}
       {item.vizType === 'scale' && <ScaleSvg p={p} lineArt={lineArt} />}
-      {item.vizType === 'partwhole' && <PartWholeSvg p={p} lineArt={lineArt} />}
-      {item.vizType === 'shapeRuler' && <ShapeRulerSvg p={p} lineArt={lineArt} />}
+      {item.vizType === 'partwhole' && <PartWholeSvg p={p} lineArt={lineArt} show={show} />}
+      {item.vizType === 'shapeRuler' && <ShapeRulerSvg p={p} lineArt={lineArt} show={show} />}
       {item.vizType === 'fraction' && <FractionSvg p={p} lineArt={lineArt} show={show} />}
       {item.vizType === 'flowCalc' && <FlowCalcSvg p={p} lineArt={lineArt} show={show} />}
       {item.vizType === 'circleGeo' && <CircleGeoSvg p={p} lineArt={lineArt} />}
@@ -408,29 +558,6 @@ export default function MathVisualizer({ item, onUpdate, lineArt, show = false }
       {item.vizType === 'measure3' && <Measure3Svg p={p} lineArt={lineArt} show={show} />}
       {item.vizType === 'calendar' && <CalendarSvg p={p} lineArt={lineArt} />}
       {item.vizType === 'vnMoney' && <VnMoneySvg p={p} lineArt={lineArt} show={show} />}
-
-      <button
-        type="button"
-        onClick={(e) => { e.stopPropagation(); setOpen((o) => !o) }}
-        title="Chỉnh thông số hình Toán học"
-        className="no-print absolute -top-7 left-0 hidden cursor-pointer items-center gap-1 rounded-lg border border-blue-300 bg-white px-2 py-0.5 text-[11px] font-extrabold text-blue-700 shadow group-hover/viz:inline-flex"
-      >
-        <SlidersHorizontal size={12} /> Thông số
-      </button>
-
-      {open && (
-        <div
-          onPointerDown={(e) => e.stopPropagation()}
-          className="no-print absolute left-0 top-full z-50 mt-1 w-64 rounded-2xl border border-slate-200 bg-white p-3 text-slate-800 shadow-2xl"
-          style={{ fontSize: '12px' }}
-        >
-          <div className="mb-2 flex items-center justify-between font-extrabold text-slate-900">
-            <span>Thông số hình Toán</span>
-            <button type="button" onClick={() => setOpen(false)} className="cursor-pointer text-xs text-blue-600 underline">Xong</button>
-          </div>
-          <ParamEditor vizType={item.vizType} params={p} onChange={(next) => onUpdate({ params: next })} />
-        </div>
-      )}
     </div>
   )
 }

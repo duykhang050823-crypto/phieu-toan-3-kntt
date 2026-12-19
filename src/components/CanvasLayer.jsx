@@ -1,8 +1,8 @@
-import React, { useRef } from 'react'
-import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, Lock, RotateCw, Trash2 } from 'lucide-react'
+import React, { useEffect, useRef, useState } from 'react'
+import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, Lock, RotateCw, SlidersHorizontal, Trash2 } from 'lucide-react'
 import Editable from './Editable'
 import { Icon } from './icons'
-import MathVisualizer from './MathVisualizers'
+import MathVisualizer, { MathParamPopover } from './MathVisualizers'
 import { G3StickerSvg } from '../data/grade3Stickers'
 import { G3FrameContent } from './Grade3Frames'
 
@@ -67,9 +67,16 @@ const clampFontPt = (pt) => Math.round(Math.max(8, Math.min(36, pt)) * 10) / 10
 
 export function CanvasBox({
   item, selected, zoom, sheetW, sheetH, otherRects, baseFontPt = 13,
-  onSelect, onChange, onGuides, onDelete, onDuplicate, onLayer, onToggleHide, onUnlock, children,
+  onSelect, onChange, onGuides, onDelete, onDuplicate, onLayer, onToggleHide, onUnlock, onUpdateParams, children,
 }) {
   const boxRef = useRef(null)
+  const paramsBtnRef = useRef(null)
+  const [paramsOpen, setParamsOpen] = useState(false)
+  const hasParams = item.kind === 'mathviz' && typeof onUpdateParams === 'function'
+
+  useEffect(() => {
+    if (!selected) setParamsOpen(false)
+  }, [selected])
 
   const startDrag = (e) => {
     if (e.button !== 0) return
@@ -223,42 +230,76 @@ export function CanvasBox({
       {selected && (
         <div
           data-html2canvas-ignore="true"
-          className="no-print print:hidden pointer-events-none absolute inset-0 rounded-[3px] border-[1.5px] border-indigo-600"
+          className="no-print print:hidden pointer-events-none absolute inset-0 z-10 rounded-[3px] border-[1.5px] border-indigo-600"
         >
-          {/* Thanh công cụ nổi 5 nút dạng viên thuốc sang trọng: Lên, Xuống, Ẩn, Nhân bản | Xóa */}
+          {/* Thanh công cụ nổi liền mạch (Thông số + 5 nút: Lên, Xuống, Ẩn, Nhân bản | Xóa) luôn hiện cố định khi đang chọn, có vùng đệm chống khe hở chết */}
           <div
+            data-html2canvas-ignore="true"
             onPointerDown={(e) => e.stopPropagation()}
             onMouseDown={(e) => e.stopPropagation()}
-            className="pointer-events-auto absolute -top-10 right-0 flex items-center gap-0.5 rounded-full border border-slate-200/90 bg-white/95 px-1.5 py-1 shadow-lg shadow-slate-900/10 backdrop-blur-md"
+            onClick={(e) => e.stopPropagation()}
+            className={`no-print print:hidden pointer-events-auto absolute z-30 opacity-100 ${
+              (item.y ?? 0) < 48 ? 'top-full pt-2' : 'bottom-full pb-2'
+            } ${(item.x ?? 0) < 90 ? 'left-0' : 'right-0'}`}
           >
-            {onLayer && (
-              <>
-                <button type="button" onClick={(e) => { e.stopPropagation(); onLayer(1) }} title="Đưa lên lớp trên" aria-label="Đưa lên" className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-indigo-50 hover:text-indigo-600"><ArrowUp size={13} /></button>
-                <button type="button" onClick={(e) => { e.stopPropagation(); onLayer(-1) }} title="Đưa xuống lớp dưới" aria-label="Đưa xuống" className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-indigo-50 hover:text-indigo-600"><ArrowDown size={13} /></button>
-              </>
-            )}
-            {onToggleHide && (
-              <button type="button" onClick={(e) => { e.stopPropagation(); onToggleHide(true) }} title="Ẩn thành phần này" aria-label="Ẩn" className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-indigo-50 hover:text-indigo-600"><EyeOff size={13} /></button>
-            )}
-            {onDuplicate && (
-              <button type="button" onClick={(e) => { e.stopPropagation(); onDuplicate() }} title="Nhân bản (Ctrl+D)" aria-label="Nhân bản" className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-indigo-50 hover:text-indigo-600"><Copy size={13} /></button>
-            )}
-            {onDelete && (
-              <>
-                <span className="mx-0.5 h-3.5 w-px bg-slate-200" />
-                <button type="button" onClick={(e) => { e.stopPropagation(); onDelete() }} title="Xóa (Delete / Backspace)" aria-label="Xóa (Delete / Backspace)" className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-rose-600 transition-colors hover:bg-rose-50 hover:text-rose-700"><Trash2 size={13} /></button>
-              </>
-            )}
+            <div className="flex items-center gap-0.5 whitespace-nowrap rounded-full border border-slate-200/90 bg-white/95 px-1.5 py-1 shadow-lg shadow-slate-900/10 backdrop-blur-md">
+              {hasParams && (
+                <>
+                  <button
+                    ref={paramsBtnRef}
+                    type="button"
+                    data-html2canvas-ignore="true"
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setParamsOpen((o) => !o)
+                    }}
+                    title="Chỉnh thông số thành phần"
+                    aria-label="Thông số"
+                    aria-expanded={paramsOpen}
+                    className={`no-print print:hidden inline-flex h-6 cursor-pointer items-center gap-1 rounded-full px-2.5 text-[11px] font-extrabold opacity-100 transition-colors ${
+                      paramsOpen
+                        ? 'bg-indigo-600 text-white shadow-xs'
+                        : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
+                    }`}
+                  >
+                    <SlidersHorizontal size={12} />
+                    <span>Thông số</span>
+                  </button>
+                  <span className="mx-0.5 h-3.5 w-px bg-slate-200" />
+                </>
+              )}
+              {onLayer && (
+                <>
+                  <button type="button" onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onLayer(1) }} title="Đưa lên lớp trên" aria-label="Đưa lên" className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-indigo-50 hover:text-indigo-600"><ArrowUp size={13} /></button>
+                  <button type="button" onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onLayer(-1) }} title="Đưa xuống lớp dưới" aria-label="Đưa xuống" className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-indigo-50 hover:text-indigo-600"><ArrowDown size={13} /></button>
+                </>
+              )}
+              {onToggleHide && (
+                <button type="button" onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onToggleHide(true) }} title="Ẩn thành phần này" aria-label="Ẩn" className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-indigo-50 hover:text-indigo-600"><EyeOff size={13} /></button>
+              )}
+              {onDuplicate && (
+                <button type="button" onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onDuplicate() }} title="Nhân bản (Ctrl+D)" aria-label="Nhân bản" className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-indigo-50 hover:text-indigo-600"><Copy size={13} /></button>
+              )}
+              {onDelete && (
+                <>
+                  <span className="mx-0.5 h-3.5 w-px bg-slate-200" />
+                  <button type="button" onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onDelete() }} title="Xóa (Delete / Backspace)" aria-label="Xóa (Delete / Backspace)" className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-rose-600 transition-colors hover:bg-rose-50 hover:text-rose-700"><Trash2 size={13} /></button>
+                </>
+              )}
+            </div>
           </div>
 
           {item.locked ? (
             <button
               type="button"
               onPointerDown={(e) => e.stopPropagation()}
+              onMouseDown={(e) => e.stopPropagation()}
               onClick={(e) => { e.stopPropagation(); onUnlock?.() }}
               title="Đang bị khóa — bấm để mở khóa"
               aria-label="Mở khóa đối tượng"
-              className="pointer-events-auto absolute -right-2.5 -top-2.5 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-indigo-600 text-white shadow-md hover:bg-indigo-700"
+              className="pointer-events-auto absolute -right-2.5 -top-2.5 z-20 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-indigo-600 text-white shadow-md hover:bg-indigo-700"
             >
               <Lock size={11} />
             </button>
@@ -268,23 +309,34 @@ export function CanvasBox({
                 <span
                   key={h.id}
                   onPointerDown={startResize(h.id)}
-                  className={`pointer-events-auto absolute h-2.5 w-2.5 rounded-full border-[1.5px] border-indigo-600 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.28)] transition-transform hover:scale-125 ${h.cls}`}
+                  className={`pointer-events-auto absolute z-20 h-2.5 w-2.5 rounded-full border-[1.5px] border-indigo-600 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.28)] transition-transform hover:scale-125 ${h.cls}`}
                 />
               ))}
               {/* Đường nối mảnh thanh lịch tới nút xoay tròn */}
-              <span className="pointer-events-none absolute -bottom-3.5 left-1/2 h-3.5 w-[1.5px] -translate-x-1/2 bg-indigo-500/80" />
+              <span className="pointer-events-none absolute -bottom-3.5 left-1/2 z-20 h-3.5 w-[1.5px] -translate-x-1/2 bg-indigo-500/80" />
               <button
                 type="button"
                 onPointerDown={startRotate}
                 title="Xoay phần tử"
                 aria-label="Xoay phần tử"
-                className="pointer-events-auto absolute -bottom-9 left-1/2 flex h-6 w-6 -translate-x-1/2 cursor-grab items-center justify-center rounded-full border border-indigo-500 bg-white text-indigo-600 shadow-sm transition-all hover:scale-110 hover:bg-indigo-50 active:cursor-grabbing"
+                className="pointer-events-auto absolute -bottom-9 left-1/2 z-20 flex h-6 w-6 -translate-x-1/2 cursor-grab items-center justify-center rounded-full border border-indigo-500 bg-white text-indigo-600 shadow-sm transition-all hover:scale-110 hover:bg-indigo-50 active:cursor-grabbing"
               >
                 <RotateCw size={12} />
               </button>
             </>
           )}
         </div>
+      )}
+
+      {selected && hasParams && (
+        <MathParamPopover
+          open={paramsOpen}
+          anchorRef={paramsBtnRef}
+          vizType={item.vizType}
+          params={item.params || {}}
+          onChange={(nextParams, fieldKey) => onUpdateParams(nextParams, fieldKey)}
+          onClose={() => setParamsOpen(false)}
+        />
       )}
     </div>
   )
@@ -324,7 +376,7 @@ export function CanvasItemContent({ item, onUpdate, lineArt, show = false }) {
           printColorAdjust: 'exact',
         }}
       >
-        <MathVisualizer item={item} onUpdate={onUpdate} lineArt={lineArt} show={show} />
+        <MathVisualizer item={item} lineArt={lineArt} show={show} />
       </div>
     )
   }

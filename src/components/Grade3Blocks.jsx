@@ -1,11 +1,12 @@
-import React from 'react'
+import React, { useEffect, useRef, useState } from 'react'
+import { SlidersHorizontal } from 'lucide-react'
 import Editable from './Editable'
 import { computeLongDivision, evalExpressionStep } from '../lib/math'
 import {
   AngleGeoSvg, AreaGridSvg, CalendarSvg, CircleGeoSvg, FlowCalcSvg, FractionSvg,
   Geo3dMidSvg, Measure3Svg, VnMoneySvg,
 } from './Grade3Visualizers'
-import { ClockSvg } from './MathVisualizers'
+import { ClockSvg, MathParamPopover } from './MathVisualizers'
 
 /* ============================================================================
  * 1. KHUNG ĐẶT TÍNH CHIA CỘT DỌC CHUẨN TIỂU HỌC VIỆT NAM (2–5 chữ số : 1 chữ số)
@@ -454,10 +455,40 @@ export function StatsTableBlock({ b, upd, show, lineArt, selected, onSelectTarge
 /* ============================================================================
  * 5. KHỐI HÌNH TOÁN TRỰC QUAN SVG NHÚNG TRONG PHIẾU (Tự động đổi khi sinh đề mới)
  * ============================================================================ */
-export function VizRowBlock({ b, setItem, show, lineArt, selected, onSelectTarget }) {
-  const items = b.items || []
-  const cols = Math.min(3, Math.max(1, items.length))
-  const renderSvg = (it) => {
+const ANGLE_LABEL_MAP = {
+  right: 'Góc vuông',
+  acute: 'Góc không vuông (nhọn)',
+  obtuse: 'Góc không vuông (tù)',
+}
+
+function syncVizAnswerPatch(it, nextParams) {
+  const patch = { params: nextParams }
+  if (it.answerText) {
+    if (it.vizType === 'angleGeo' && nextParams.angleType && ANGLE_LABEL_MAP[nextParams.angleType]) {
+      patch.answerText = ANGLE_LABEL_MAP[nextParams.angleType]
+    } else if (it.vizType === 'circleGeo' && typeof nextParams.radiusVal === 'string') {
+      const m = nextParams.radiusVal.trim().match(/^(\d+(?:[.,]\d+)?)\s*(.*)$/)
+      if (m) {
+        const r = Number(m[1].replace(',', '.'))
+        const unit = m[2]?.trim() || 'cm'
+        if (Number.isFinite(r) && r > 0) {
+          patch.answerText = `${r * 2} ${unit}`
+        }
+      }
+    }
+  }
+  return patch
+}
+
+function VizRowItem({ blockId, it, index, isSel, setItem, show, lineArt, onSelectTarget }) {
+  const btnRef = useRef(null)
+  const [paramsOpen, setParamsOpen] = useState(false)
+
+  useEffect(() => {
+    if (!isSel) setParamsOpen(false)
+  }, [isSel])
+
+  const renderSvg = () => {
     const p = it.params || {}
     switch (it.vizType) {
       case 'clock': return <ClockSvg p={p} lineArt={lineArt} show={show} />
@@ -473,34 +504,99 @@ export function VizRowBlock({ b, setItem, show, lineArt, selected, onSelectTarge
       default: return null
     }
   }
+
+  return (
+    <div
+      onMouseDown={(e) => { e.stopPropagation(); onSelectTarget?.({ id: blockId, kind: 'blockItem', subId: 'item', index }) }}
+      className={`sel-item relative flex flex-col items-center rounded-xl border border-slate-200/90 bg-white/85 px-2 py-1.5 ${isSel ? 'is-sel' : ''}`}
+      style={{ borderColor: lineArt ? '#000000' : undefined }}
+    >
+      {isSel && it.vizType && (
+        <div
+          data-html2canvas-ignore="true"
+          onPointerDown={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+          className="no-print print:hidden pointer-events-auto absolute bottom-full right-0 z-30 pb-1.5 opacity-100"
+        >
+          <button
+            ref={btnRef}
+            type="button"
+            data-html2canvas-ignore="true"
+            onPointerDown={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation()
+              setParamsOpen((o) => !o)
+            }}
+            title="Chỉnh thông số hình Toán học"
+            aria-label="Thông số"
+            aria-expanded={paramsOpen}
+            className={`no-print print:hidden inline-flex h-6 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full border px-2.5 text-[11px] font-extrabold opacity-100 shadow-md transition-colors ${
+              paramsOpen
+                ? 'border-indigo-600 bg-indigo-600 text-white'
+                : 'border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-50'
+            }`}
+          >
+            <SlidersHorizontal size={12} />
+            <span>Thông số</span>
+          </button>
+        </div>
+      )}
+
+      <div className="flex w-full items-center justify-center" style={{ height: `${it.h || 115}px` }}>
+        {renderSvg()}
+      </div>
+      {it.caption && (
+        <div className="mt-1 text-center text-[0.86em] font-bold text-slate-800">
+          <Editable value={it.caption} onCommit={(v) => setItem(index, { caption: v })} />
+        </div>
+      )}
+      {it.answerText && (
+        <div className="mt-0.5 text-center text-[0.84em] font-semibold">
+          {it.answerPrefix && <span>{it.answerPrefix} </span>}
+          <span className="inline-block min-w-[4.5em] border-b-[0.12em] border-dotted border-slate-600 px-1">
+            {show ? <span className="ans">{it.answerText}</span> : <span>&nbsp;</span>}
+          </span>
+        </div>
+      )}
+
+      {isSel && it.vizType && (
+        <MathParamPopover
+          open={paramsOpen}
+          anchorRef={btnRef}
+          vizType={it.vizType}
+          params={it.params || {}}
+          onChange={(nextParams, fieldKey) => {
+            const patch = syncVizAnswerPatch(it, nextParams)
+            setItem(index, patch, fieldKey ? `viz_${blockId}_${index}_${fieldKey}` : undefined)
+          }}
+          onClose={() => setParamsOpen(false)}
+        />
+      )}
+    </div>
+  )
+}
+
+export function VizRowBlock({ b, setItem, show, lineArt, selected, onSelectTarget }) {
+  const items = b.items || []
+  const cols = Math.min(3, Math.max(1, items.length))
   return (
     <div className="grid gap-[0.8em]" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
       {items.map((it, i) => {
         const isSel = selected?.kind === 'blockItem' && selected?.id === b.id && selected?.subId === 'item' && selected?.index === i
         return (
-          <div
+          <VizRowItem
             key={i}
-            onMouseDown={(e) => { e.stopPropagation(); onSelectTarget?.({ id: b.id, kind: 'blockItem', subId: 'item', index: i }) }}
-            className={`sel-item flex flex-col items-center rounded-xl border border-slate-200/90 bg-white/85 px-2 py-1.5 ${isSel ? 'is-sel' : ''}`}
-            style={{ borderColor: lineArt ? '#000000' : undefined }}
-          >
-          <div className="flex w-full items-center justify-center" style={{ height: `${it.h || 115}px` }}>
-            {renderSvg(it)}
-          </div>
-          {it.caption && (
-            <div className="mt-1 text-center text-[0.86em] font-bold text-slate-800">
-              <Editable value={it.caption} onCommit={(v) => setItem(i, { caption: v })} />
-            </div>
-          )}
-          {it.answerText && (
-            <div className="mt-0.5 text-center text-[0.84em] font-semibold">
-              {it.answerPrefix && <span>{it.answerPrefix} </span>}
-              <span className="inline-block min-w-[4.5em] border-b-[0.12em] border-dotted border-slate-600 px-1">
-                {show ? <span className="ans">{it.answerText}</span> : <span>&nbsp;</span>}
-              </span>
-            </div>
-          )}
-        </div>
+            blockId={b.id}
+            it={it}
+            index={i}
+            isSel={isSel}
+            setItem={setItem}
+            show={show}
+            lineArt={lineArt}
+            onSelectTarget={onSelectTarget}
+          />
         )
       })}
     </div>

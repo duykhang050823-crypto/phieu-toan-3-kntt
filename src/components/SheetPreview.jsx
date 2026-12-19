@@ -675,12 +675,23 @@ export default function SheetPreview({
               onLayer={(d) => onLayerSelected?.(d)}
               onToggleHide={(hid) => onUpdateCanvasItem(page.id, item.id, (c) => ({ ...c, hidden: hid }))}
               onUnlock={() => onToggleLock?.()}
+              onUpdateParams={
+                item.kind === 'mathviz'
+                  ? (nextParams, fieldKey) =>
+                      onUpdateCanvasItem(
+                        page.id,
+                        item.id,
+                        (c) => ({ ...c, params: nextParams }),
+                        fieldKey ? `params_${item.id}_${fieldKey}` : undefined,
+                      )
+                  : undefined
+              }
             >
               <CanvasItemContent
                 item={item}
                 lineArt={lineArt}
                 show={enrichedCtx.show}
-                onUpdate={(patch) => onUpdateCanvasItem(page.id, item.id, (c) => ({ ...c, ...patch }))}
+                onUpdate={(patch, key) => onUpdateCanvasItem(page.id, item.id, (c) => ({ ...c, ...patch }), key)}
               />
             </CanvasBox>
           ))}
