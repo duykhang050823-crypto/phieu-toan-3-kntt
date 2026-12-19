@@ -479,3 +479,95 @@ export function RobotQuizBlock({ b, upd, show, lineArt }) {
     </div>
   )
 }
+
+/* ============================================================================
+ * 11. KHUNG "KHÁM PHÁ · QUAN SÁT MẪU" (HÌNH THÀNH KIẾN THỨC MỚI — CÓ BƯỚC MẪU)
+ * ============================================================================ */
+export function ExploreSampleBlock({ b, upd, show, lineArt }) {
+  const steps = Array.isArray(b.steps) ? b.steps : []
+  const tryItems = Array.isArray(b.tryItems) ? b.tryItems : []
+
+  const setStep = (idx, text) =>
+    upd((x) => ({ ...x, steps: (x.steps || []).map((s, j) => (j === idx ? text : s)) }))
+  const setTry = (idx, patch) =>
+    upd((x) => ({ ...x, tryItems: (x.tryItems || []).map((it, j) => (j === idx ? { ...it, ...patch } : it)) }))
+
+  return (
+    <div
+      className="rounded-xl border-2 p-[0.65em]"
+      style={{
+        borderColor: lineArt ? '#000000' : 'var(--accent)',
+        background: lineArt ? '#ffffff' : 'var(--soft)',
+      }}
+    >
+      <div className="mb-[0.45em] flex flex-wrap items-center justify-between gap-2">
+        <span
+          className="inline-flex items-center rounded-full px-2.5 py-0.5 font-head text-[0.82em] font-extrabold uppercase tracking-wide"
+          style={{
+            background: lineArt ? '#ffffff' : 'var(--accent)',
+            color: lineArt ? '#000000' : '#ffffff',
+            border: lineArt ? '1.5px solid #000000' : 'none',
+          }}
+        >
+          <Editable value={b.badge || 'Quan sát mẫu'} onCommit={(v) => upd((x) => ({ ...x, badge: v }))} />
+        </span>
+        {b.example && (
+          <span
+            className="rounded-lg border px-2.5 py-0.5 font-head text-[0.98em] font-extrabold"
+            style={{
+              borderColor: lineArt ? '#000000' : 'var(--accent)',
+              background: '#ffffff',
+              color: lineArt ? '#000000' : 'var(--accent)',
+            }}
+          >
+            <Editable value={b.example} onCommit={(v) => upd((x) => ({ ...x, example: v }))} />
+          </span>
+        )}
+      </div>
+
+      {steps.length > 0 && (
+        <ul className="space-y-[0.25em] rounded-lg border border-slate-300/90 bg-white px-[0.65em] py-[0.45em] text-[0.92em]">
+          {steps.map((st, i) => (
+            <li key={i} className="flex items-start gap-1.5 font-semibold leading-snug text-slate-800">
+              <span className="mt-0.5 inline-flex h-[1.35em] w-[1.35em] flex-none items-center justify-center rounded-full border border-slate-700 text-[0.78em] font-extrabold">
+                {i + 1}
+              </span>
+              <span className="flex-1">
+                <Editable value={st} onCommit={(v) => setStep(i, v)} multiline />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {b.rule && (
+        <div
+          className="mt-[0.45em] rounded-lg border border-dashed px-[0.65em] py-[0.35em] text-[0.9em] font-bold"
+          style={{
+            borderColor: lineArt ? '#000000' : 'var(--accent)',
+            background: '#ffffff',
+            color: '#0f172a',
+          }}
+        >
+          <span className="mr-1 font-extrabold" style={{ color: lineArt ? '#000000' : 'var(--accent)' }}>Ghi nhớ:</span>
+          <Editable value={b.rule} onCommit={(v) => upd((x) => ({ ...x, rule: v }))} multiline />
+        </div>
+      )}
+
+      {tryItems.length > 0 && (
+        <div className="mt-[0.5em] grid grid-cols-1 gap-[0.35em] sm:grid-cols-2">
+          {tryItems.map((it, i) => (
+            <div key={i} className="flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-[0.55em] py-[0.3em] text-[0.92em] font-bold">
+              <span>
+                <Editable value={it.q} onCommit={(v) => setTry(i, { q: v })} />
+              </span>
+              <span className="inline-flex min-w-[3.4em] flex-1 items-center justify-center border-b-[0.12em] border-dotted border-slate-700 px-1">
+                {show ? <Editable value={String(it.a)} onCommit={(v) => setTry(i, { a: v })} className="ans" /> : <span>&nbsp;</span>}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

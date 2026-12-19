@@ -8,7 +8,7 @@ import { Face, Icon } from './icons'
 import { ChainBlock, ColorByBlock, MazeBlock, McqBlock, MeasureBlock, SpotFixBlock } from './NewBlocks'
 import { ExprBlock, LongDivisionBlock, SegmentDiagramSvg, StatsTableBlock, VizRowBlock } from './Grade3Blocks'
 import {
-  AreaCompareBlock, CipherBlock, MiniMarketBlock, MulWheelBlock,
+  AreaCompareBlock, CipherBlock, ExploreSampleBlock, MiniMarketBlock, MulWheelBlock,
   PlaceValueBlock, ProbBoxBlock, PyramidBlock, RaceChainBlock,
   RobotQuizBlock, RomanMazeBlock, RoundMachineBlock,
 } from './Grade3ActivityBlocks'
@@ -730,7 +730,7 @@ export const BLOCK_TITLES = {
   cipher: 'Giải mã mật thư', roundmachine: 'Cỗ máy làm tròn số', mulwheel: 'Vòng quay bảng nhân – chia',
   pyramid: 'Tháp số / Tam giác tích', romanmaze: 'Mê cung Số La Mã', racechain: 'Đường đua Gấp – Giảm',
   areacompare: 'Cắt – Ghép & So sánh S', minimarket: 'Quầy hàng Siêu thị mini', probbox: 'Khung Xác suất',
-  robotquiz: 'Góc Rô-bốt đố em',
+  robotquiz: 'Góc Rô-bốt đố em', explore: 'Khám phá & Quan sát mẫu',
   chain: 'Chuỗi phép tính', maze: 'Mê cung',
   colorby: 'Tô màu', spotfix: 'Sửa lỗi Rô-bốt', measure: 'Đo lường', mcq: 'Trắc nghiệm',
   selfeval: 'Góc tự đánh giá & Chinh phục', praise: 'Lời nhận xét thầy/cô', footer: 'Chân trang đánh giá',
@@ -845,6 +845,7 @@ export function BlockShell({ b, index, exerciseNo, total, freeform = false }) {
     minimarket: <MiniMarketBlock b={b} setItem={setItem} upd={upd} show={c.show} lineArt={c.lineArt} />,
     probbox: <ProbBoxBlock b={b} setItem={setItem} show={c.show} lineArt={c.lineArt} />,
     robotquiz: <RobotQuizBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} />,
+    explore: <ExploreSampleBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} />,
     chain: <ChainBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} />,
     maze: <MazeBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} />,
     colorby: <ColorByBlock b={b} upd={upd} show={c.show} zoom={c.zoom} moveMode={c.moveMode} />,

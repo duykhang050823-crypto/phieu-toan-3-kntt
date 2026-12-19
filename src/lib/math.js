@@ -2,10 +2,13 @@
 export function evalExpr(input) {
   if (input == null) return null
   let s = String(input)
+    .replace(/(\d)\s(\d{3})(?!\d)/g, '$1$2')
+    .replace(/(\d)\s(\d{3})(?!\d)/g, '$1$2')
     .replace(/(\d)\s*[xX]\s*(?=\d)/g, '$1*')
     .replace(/[×·]/g, '*')
     .replace(/[÷:]/g, '/')
     .replace(/[−–—]/g, '-')
+    .replace(/[°²]/g, '')
     .replace(/\p{L}+/gu, '')
     .replace(/,/g, '.')
   if (!/\d/.test(s) || !/^[\d\s+\-*/().]+$/.test(s)) return null
