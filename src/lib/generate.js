@@ -702,6 +702,9 @@ export const createPage = (label = 'Trang 1 – Phiếu bài tập', blocks = []
   label,
   showHeader: opts.showHeader ?? true,
   forceAnswer: opts.forceAnswer ?? false,
+  isAnswerSheet: opts.isAnswerSheet ?? false,
+  resetNumbering: opts.resetNumbering ?? false,
+  continueNumbering: opts.continueNumbering ?? false,
   blocks,
   canvasItems: opts.canvasItems || [],
 })

@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Check, ChevronDown, ChevronLeft, ChevronRight, Contrast, Download, Eye, EyeOff, FileImage,
-  FilePlus2, Layers, LayoutList, Loader2, Maximize2, Move,
-  Printer, Redo2, RotateCcw, Ruler, Shuffle, Undo2, ZoomIn, ZoomOut,
+  FilePlus2, FileSearch, Layers, LayoutList, Loader2, Maximize2, Move,
+  Printer, Redo2, RotateCcw, Ruler, Shuffle, Undo2, X, ZoomIn, ZoomOut,
 } from 'lucide-react'
 import { useSheetStore } from './hooks/useSheetStore'
 import ControlPanel from './components/ControlPanel'
@@ -13,6 +13,7 @@ import { wasJustTransforming } from './components/CanvasLayer'
 import { cloneItemBumped, newBlockOfType, uid } from './lib/generate'
 import { lessonByNo } from './data/curriculum'
 import { buildABVariants, buildThreeLevelDifferentiation } from './lib/variants'
+import { buildBlockNumberMap } from './lib/numbering'
 
 const move = (arr, from, to) => { const a = [...arr]; const [x] = a.splice(from, 1); a.splice(to, 0, x); return a }
 const DRAWER_KEY = 'toan3_kntt_drawer'
@@ -35,11 +36,11 @@ function saveDrawerPref(open, width) {
   try { localStorage.setItem(DRAWER_KEY, JSON.stringify({ open: !!open, width: clampDrawerW(width) })) } catch {}
 }
 
-const Btn = ({ icon: I, children, primary, active, violet, dark, ...p }) => (
+const Btn = ({ icon: I, children, primary, active, violet, dark, className = '', ...p }) => (
   <button
     type="button"
     {...p}
-    className={`inline-flex h-9 flex-none cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition-all disabled:cursor-default disabled:opacity-40 ${
+    className={`inline-flex h-8 xl:h-9 flex-none cursor-pointer items-center gap-1 xl:gap-1.5 rounded-xl border px-2 xl:px-2.5 text-xs font-bold transition-all duration-150 disabled:cursor-default disabled:opacity-40 ${
       primary
         ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm shadow-indigo-600/25 hover:bg-indigo-700 hover:border-indigo-700 active:scale-[0.98]'
       : dark
@@ -49,9 +50,9 @@ const Btn = ({ icon: I, children, primary, active, violet, dark, ...p }) => (
       : active
         ? 'border-indigo-300 bg-indigo-50 text-indigo-700 shadow-xs'
       : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900'
-    }`}
+    } ${className}`}
   >
-    {I && <I size={15} />}{children}
+    {I && <I size={15} className="flex-none" />}{children}
   </button>
 )
 
@@ -62,6 +63,7 @@ export default function App() {
 
   const [activePageId, setActivePageId] = useState(() => pages[0]?.id)
   const [showTeacherAnswers, setShowTeacherAnswers] = useState(false)
+  const [printPreview, setPrintPreview] = useState(false)
   const [zoom, setZoom] = useState(0.8)
   const [overflowMap, setOverflowMap] = useState({})
   const [fitting, setFitting] = useState(false)
@@ -162,7 +164,7 @@ export default function App() {
   }, [exportOpen])
 
   const toast = useCallback((text, type = 'info', action = null) => setNotice({ text, type, action }), [])
-  useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(null), 5500); return () => clearTimeout(t) }, [notice])
+  useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(null), 3000); return () => clearTimeout(t) }, [notice])
 
   const registerPageRef = useCallback((pid, el) => {
     if (el) pageRefs.current[pid] = el
@@ -322,6 +324,9 @@ export default function App() {
         : pg,
     )
   }, [pages])
+
+  // Bản đồ số thứ tự bài tập xuyên trang (Global Continuous Numbering) đồng bộ 100% giữa Xếp gọn, Tự do, Đáp án GV & Xuất PDF/PNG
+  const blockNumberMap = useMemo(() => buildBlockNumberMap(resolvedPages), [resolvedPages])
 
   const selectedObj = useMemo(() => {
     if (!selected) return null
@@ -547,13 +552,88 @@ export default function App() {
     setSelected(nextSel)
   }, [])
 
-  const handleToggleLock = () => {
-    if (!selectedObj) return
-    if (selected.kind === 'block') onUpdateBlockBox(selected.pageId, selected.id, { locked: !selectedObj.locked })
-    else updateCanvasItem(selected.pageId, selected.id, (c) => ({ ...c, locked: !c.locked }))
-  }
+  const handleToggleLock = useCallback((explicitTarget = null) => {
+    const tgt = explicitTarget && explicitTarget.id ? explicitTarget : selected
+    if (!tgt) return
+    const pg = pages.find((p) => p.id === tgt.pageId)
+    if (!pg) return
+    if (tgt.kind === 'block') {
+      const b = pg.blocks.find((x) => x.id === tgt.id)
+      const nextLocked = !b?.box?.locked
+      onUpdateBlockBox(tgt.pageId, tgt.id, { locked: nextLocked })
+      toast(nextLocked ? 'Đã khóa vị trí khối bài tập' : 'Đã mở khóa vị trí khối bài tập', 'info')
+    } else if (tgt.kind === 'canvas') {
+      const c = (pg.canvasItems || []).find((x) => x.id === tgt.id)
+      const nextLocked = !c?.locked
+      updateCanvasItem(tgt.pageId, tgt.id, (item) => ({ ...item, locked: nextLocked }))
+      toast(nextLocked ? 'Đã khóa vị trí thành phần' : 'Đã mở khóa vị trí thành phần', 'info')
+    }
+  }, [selected, pages, onUpdateBlockBox, updateCanvasItem, toast])
 
-  // Phím tắt Canva (toàn cục, an toàn tuyệt đối khi đang gõ văn bản hoặc mở hộp thoại)
+  const handlePrintPdf = useCallback(() => {
+    setExportOpen(false)
+    setSelected(null)
+    const els = Object.values(pageRefs.current).filter(Boolean)
+    els.forEach((el) => el.classList.add('export-clean'))
+    const cleanup = () => {
+      els.forEach((el) => el.classList.remove('export-clean'))
+      window.removeEventListener('afterprint', cleanup)
+    }
+    window.addEventListener('afterprint', cleanup)
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        window.print()
+        setTimeout(cleanup, 1500)
+      })
+    })
+  }, [])
+
+  const handleExportJson = useCallback(() => {
+    try {
+      const payload = {
+        app: 'phieu-toan-3-kntt',
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        sheet,
+      }
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `phieu-toan-3-bai-${sheet.meta.lessonNo}-${sheet.meta.goal}.json`
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+      toast(`Đã xuất file dự án phieu-toan-3-bai-${sheet.meta.lessonNo}-${sheet.meta.goal}.json`, 'ok')
+    } catch (err) {
+      toast(`Không thể xuất file JSON: ${err.message}`, 'error')
+    }
+  }, [sheet, toast])
+
+  const handleImportJson = useCallback(async (file) => {
+    try {
+      const text = await file.text()
+      const parsed = JSON.parse(text)
+      st.importSheetJson(parsed)
+      setSelected(null)
+      toast(`Đã nhập thành công dự án từ “${file.name}”!`, 'ok')
+    } catch (err) {
+      toast(`Lỗi nhập file JSON: ${err.message || 'File không hợp lệ'}`, 'error')
+    }
+  }, [st, toast])
+
+  const togglePrintPreview = useCallback(() => {
+    setPrintPreview((prev) => {
+      const next = !prev
+      if (next) {
+        setSelected(null)
+        setExportOpen(false)
+        setVariantOpen(false)
+      }
+      return next
+    })
+  }, [])
+
+  // Phím tắt Canva + Giáo viên (Ctrl+Z, Ctrl+Y, Ctrl+P, Delete/Backspace, Esc, Arrow nudge)
   useEffect(() => {
     const isEditingOrModal = (el) => {
       if (!el || el.nodeType !== 1) return false
@@ -564,13 +644,23 @@ export default function App() {
     }
 
     const h = (e) => {
+      const mod = e.ctrlKey || e.metaKey
+      // Ctrl+P luôn in/xuất PDF sạch A4
+      if (mod && e.key.toLowerCase() === 'p') {
+        e.preventDefault()
+        handlePrintPdf()
+        return
+      }
       // Tuyệt đối không chặn phím hay xóa đối tượng khi đang nhập liệu hoặc mở modal
       if (isEditingOrModal(e.target) || isEditingOrModal(document.activeElement)) return
-      const mod = e.ctrlKey || e.metaKey
       if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? st.redo() : st.undo(); return }
       if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); st.redo(); return }
       if (mod && e.key.toLowerCase() === 'd' && selected) { e.preventDefault(); handleDuplicateSelected(); return }
-      if (e.key === 'Escape') { setSelected(null); setExportOpen(false); setVariantOpen(false); return }
+      if (e.key === 'Escape') {
+        if (printPreview) setPrintPreview(false)
+        setSelected(null); setExportOpen(false); setVariantOpen(false)
+        return
+      }
       if ((e.key === 'Delete' || e.key === 'Backspace') && selected) {
         e.preventDefault()
         handleDeleteSelected(true)
@@ -592,7 +682,7 @@ export default function App() {
     }
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
-  }, [st, selected, selectedObj, freeform, handleDuplicateSelected, handleDeleteSelected, updateCanvasItem, onUpdateBlockBox])
+  }, [st, selected, selectedObj, freeform, printPreview, handleDuplicateSelected, handleDeleteSelected, handlePrintPdf, updateCanvasItem, onUpdateBlockBox])
 
   /* ---------- Chọn trang & Xuất file đa định dạng (PDF / Word .docx / PNG Zalo) ---------- */
   const selectedExportPages = useMemo(() => {
@@ -620,24 +710,6 @@ export default function App() {
       return next.length === resolvedPages.length ? null : next
     })
   }, [resolvedPages])
-
-  const handlePrintPdf = () => {
-    setExportOpen(false)
-    setSelected(null)
-    const els = Object.values(pageRefs.current).filter(Boolean)
-    els.forEach((el) => el.classList.add('export-clean'))
-    const cleanup = () => {
-      els.forEach((el) => el.classList.remove('export-clean'))
-      window.removeEventListener('afterprint', cleanup)
-    }
-    window.addEventListener('afterprint', cleanup)
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        window.print()
-        setTimeout(cleanup, 1500)
-      })
-    })
-  }
 
   const handleExportPng = async () => {
     setExportOpen(false)
@@ -765,7 +837,7 @@ export default function App() {
   }
 
   return (
-    <div className="app-shell flex h-full flex-col lg:flex-row">
+    <div className="app-shell flex h-full w-full flex-col overflow-x-hidden lg:flex-row">
       <style>{`
         @page { size: A4 ${land ? 'landscape' : 'portrait'}; margin: 0 !important; }
         @media print {
@@ -792,6 +864,8 @@ export default function App() {
             onAddCanvas={onAddCanvas}
             tpl={tpl}
             globalLines={globalLines}
+            onExportJson={handleExportJson}
+            onImportJson={handleImportJson}
             drawerOpen={drawerOpen}
             drawerWidth={drawerWidth}
             isResizing={isResizingDrawer}
@@ -828,14 +902,15 @@ export default function App() {
       </aside>
 
       <main className={`relative flex min-h-0 min-w-0 flex-1 flex-col ${land ? 'land' : ''}`}>
-        {/* Thanh công cụ trên cùng chuẩn Studio — 3 cụm tách bạch bằng vạch chia mảnh */}
+        {/* Thanh công cụ trên cùng chuẩn Studio — gọn khít từ 1280px (0 overflow-x), 3 cụm tách bạch bằng vạch chia mảnh */}
         <header
+          data-export-ignore="true"
           data-html2canvas-ignore="true"
-          className="app-toolbar no-print print:hidden relative z-50 flex h-14 flex-none flex-nowrap items-center justify-between gap-2 border-b border-slate-200/90 bg-white px-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
+          className="app-toolbar no-print print:hidden relative z-50 flex h-12 xl:h-14 min-w-0 flex-none flex-nowrap items-center justify-between gap-1 xl:gap-1.5 min-[1440px]:gap-2 border-b border-slate-200/90 bg-white/90 px-2 min-[1440px]:px-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] backdrop-blur-md"
         >
-          {/* Cụm 1: Nhận diện gọn + Undo/Redo + Đề & Trộn đề */}
-          <div className="flex flex-none items-center gap-2">
-            <div className="hidden xl:flex items-center gap-2 pr-1">
+          {/* Cụm 1: Nhận diện gọn (1600px+) + Undo/Redo + Đề & Trộn đề */}
+          <div className="flex min-w-0 flex-none items-center gap-1 min-[1440px]:gap-2">
+            <div className="hidden min-[1600px]:flex items-center gap-2 pr-1">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-600 to-violet-600 font-head text-xs font-extrabold text-white shadow-xs">
                 T3
               </span>
@@ -843,16 +918,16 @@ export default function App() {
                 Toán 3 <span className="font-semibold text-indigo-600">KNTT</span>
               </span>
             </div>
-            <span className="hidden xl:block h-5 w-px bg-slate-200" />
+            <span className="hidden min-[1600px]:block h-5 w-px bg-slate-200" />
 
-            <div role="group" aria-label="Hoàn tác và Làm lại" className="inline-flex h-9 items-center rounded-xl border border-slate-200 bg-slate-50/80 p-0.5">
+            <div role="group" aria-label="Hoàn tác và Làm lại" className="inline-flex h-8 xl:h-9 items-center rounded-xl border border-slate-200 bg-slate-50/80 p-0.5">
               <button
                 type="button"
                 onClick={st.undo}
                 disabled={!st.canUndo}
                 aria-label="Hoàn tác"
                 title="Hoàn tác (Ctrl+Z)"
-                className="inline-flex h-full w-8 cursor-pointer items-center justify-center rounded-lg text-slate-700 transition-colors hover:bg-white hover:text-indigo-700 hover:shadow-xs disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:shadow-none"
+                className="inline-flex h-full w-7 min-[1440px]:w-8 cursor-pointer items-center justify-center rounded-lg text-slate-700 transition-colors hover:bg-white hover:text-indigo-700 hover:shadow-xs disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:shadow-none"
               >
                 <Undo2 size={15} />
               </button>
@@ -862,7 +937,7 @@ export default function App() {
                 disabled={!st.canRedo}
                 aria-label="Làm lại"
                 title="Làm lại (Ctrl+Y)"
-                className="inline-flex h-full w-8 cursor-pointer items-center justify-center rounded-lg text-slate-700 transition-colors hover:bg-white hover:text-indigo-700 hover:shadow-xs disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:shadow-none"
+                className="inline-flex h-full w-7 min-[1440px]:w-8 cursor-pointer items-center justify-center rounded-lg text-slate-700 transition-colors hover:bg-white hover:text-indigo-700 hover:shadow-xs disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:shadow-none"
               >
                 <Redo2 size={15} />
               </button>
@@ -875,7 +950,8 @@ export default function App() {
                 onClick={() => { setVariantOpen((o) => !o); setExportOpen(false) }}
                 title="Sinh đề mới, khôi phục bản gốc SGK, trộn đề A/B hoặc phân hóa 3 mức độ"
               >
-                <span className="whitespace-nowrap">Đề &amp; Trộn đề</span>
+                <span className="whitespace-nowrap hidden min-[1440px]:inline">Đề &amp; Trộn đề</span>
+                <span className="whitespace-nowrap min-[1440px]:hidden">Trộn đề</span>
                 <ChevronDown size={13} />
               </Btn>
               {variantOpen && (
@@ -920,33 +996,37 @@ export default function App() {
             </div>
           </div>
 
-          {/* Cụm 2: Segmented Controls [A4 Dọc | Ngang] & [Xếp gọn | Tự do] */}
-          <div className="flex flex-none items-center gap-2">
-            <div role="group" aria-label="Khổ giấy A4" className="hidden md:inline-flex h-9 items-center rounded-xl border border-slate-200 bg-slate-100/80 p-0.5">
+          <span className="hidden lg:block h-5 w-px flex-none bg-slate-200" />
+
+          {/* Cụm 2: Segmented Controls [Dọc | Ngang] & [Xếp gọn | Tự do] */}
+          <div className="flex flex-none items-center gap-1 min-[1440px]:gap-2">
+            <div role="group" aria-label="Khổ giấy A4" className="hidden md:inline-flex h-8 xl:h-9 items-center rounded-xl border border-slate-200 bg-slate-100/80 p-0.5">
               <button
                 type="button"
                 onClick={() => setOrientation('portrait')}
                 title="Khổ A4 Dọc (210 × 297 mm)"
-                className={`inline-flex h-full cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-xs font-bold transition-all ${!land ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-500 hover:text-slate-900'}`}
+                className={`inline-flex h-full cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-1.5 min-[1440px]:px-2.5 text-xs font-bold transition-all ${!land ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-500 hover:text-slate-900'}`}
               >
-                <span className="inline-block h-3 w-2 rounded-[2px] border-[1.5px] border-current" /> A4 Dọc
+                <span className="inline-block h-3 w-2 rounded-[2px] border-[1.5px] border-current" />
+                <span className="hidden min-[1440px]:inline">A4 Dọc</span>
+                <span className="min-[1440px]:hidden">Dọc</span>
               </button>
               <button
                 type="button"
                 onClick={() => setOrientation('landscape')}
                 title="Khổ A4 Ngang (297 × 210 mm)"
-                className={`inline-flex h-full cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-xs font-bold transition-all ${land ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-500 hover:text-slate-900'}`}
+                className={`inline-flex h-full cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-1.5 min-[1440px]:px-2.5 text-xs font-bold transition-all ${land ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-500 hover:text-slate-900'}`}
               >
                 <span className="inline-block h-2 w-3 rounded-[2px] border-[1.5px] border-current" /> Ngang
               </button>
             </div>
 
-            <div role="group" aria-label="Chế độ bố cục phiếu" className="inline-flex h-9 items-center rounded-xl border border-slate-200 bg-slate-100/80 p-0.5">
+            <div role="group" aria-label="Chế độ bố cục phiếu" className="inline-flex h-8 xl:h-9 items-center rounded-xl border border-slate-200 bg-slate-100/80 p-0.5">
               <button
                 type="button"
                 onClick={() => { if (freeform) toggleLayoutMode() }}
                 title="Tự động xếp gọn các bài tập nối tiếp nhau, không đè chữ"
-                className={`inline-flex h-full cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-xs font-bold transition-all ${!freeform ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-500 hover:text-slate-900'}`}
+                className={`inline-flex h-full cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-1.5 min-[1440px]:px-2.5 text-xs font-bold transition-all ${!freeform ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-500 hover:text-slate-900'}`}
               >
                 <LayoutList size={14} /> Xếp gọn
               </button>
@@ -954,29 +1034,44 @@ export default function App() {
                 type="button"
                 onClick={() => { if (!freeform) toggleLayoutMode() }}
                 title="Thiết kế tự do kiểu Canva: kéo thả, xoay, đổi cỡ mọi khối & phần tử trên tờ A4"
-                className={`inline-flex h-full cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-xs font-bold transition-all ${freeform ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-500 hover:text-slate-900'}`}
+                className={`inline-flex h-full cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-1.5 min-[1440px]:px-2.5 text-xs font-bold transition-all ${freeform ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-500 hover:text-slate-900'}`}
               >
                 <Move size={14} /> Tự do
               </button>
             </div>
           </div>
 
-          {/* Cụm 3: Công tắc Đáp án GV + In Đen Trắng + CTA Xuất & Chia sẻ */}
-          <div className="flex flex-none items-center gap-2">
+          <span className="hidden lg:block h-5 w-px flex-none bg-slate-200" />
+
+          {/* Cụm 3: Xem trước In + Đáp án GV + In Đen Trắng + CTA Xuất & Chia sẻ */}
+          <div className="flex flex-none items-center gap-1 min-[1440px]:gap-2">
+            <Btn
+              icon={FileSearch}
+              active={printPreview}
+              onClick={togglePrintPreview}
+              aria-pressed={printPreview}
+              aria-label="Xem trước bản in thực tế A4"
+              title="Xem trước bản in thực tế A4 (tạm ẩn toàn bộ nút chỉnh sửa, viền hover & cảnh báo)"
+              className="!px-2 min-[1440px]:!px-2.5"
+            >
+              <span className="whitespace-nowrap hidden min-[1440px]:inline">Xem trước In</span>
+            </Btn>
+
             <button
               type="button"
               onClick={() => setShowTeacherAnswers((v) => !v)}
               aria-pressed={showTeacherAnswers}
               title="Bật hoặc tắt hiển thị đáp án giáo viên đồng loạt trên tất cả các trang"
-              className={`inline-flex h-9 flex-none cursor-pointer items-center gap-2 rounded-xl border px-2.5 text-xs font-bold transition-all ${
+              className={`inline-flex h-8 xl:h-9 flex-none cursor-pointer items-center gap-1.5 rounded-xl border px-2 min-[1440px]:px-2.5 text-xs font-bold transition-all duration-150 ${
                 showTeacherAnswers
                   ? 'border-rose-300 bg-rose-50 text-rose-700 shadow-xs'
                   : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
               }`}
             >
-              {showTeacherAnswers ? <Eye size={15} className="text-rose-600" /> : <EyeOff size={15} className="text-slate-400" />}
-              <span className="whitespace-nowrap">Đáp án GV</span>
-              <span className={`inline-flex h-4 w-7 items-center rounded-full p-0.5 transition-colors ${showTeacherAnswers ? 'bg-rose-500 justify-end' : 'bg-slate-200 justify-start'}`}>
+              {showTeacherAnswers ? <Eye size={15} className="flex-none text-rose-600" /> : <EyeOff size={15} className="flex-none text-slate-400" />}
+              <span className="whitespace-nowrap hidden min-[1440px]:inline">Đáp án GV</span>
+              <span className="whitespace-nowrap min-[1440px]:hidden">Đáp án</span>
+              <span className={`hidden min-[1520px]:inline-flex h-4 w-7 items-center rounded-full p-0.5 transition-colors ${showTeacherAnswers ? 'bg-rose-500 justify-end' : 'bg-slate-200 justify-start'}`}>
                 <span className="h-3 w-3 rounded-full bg-white shadow-xs" />
               </span>
             </button>
@@ -991,7 +1086,7 @@ export default function App() {
               <span className="whitespace-nowrap">In Đen Trắng</span>
             </Btn>
 
-            <span className="h-5 w-px bg-slate-200" />
+            <span className="h-5 w-px flex-none bg-slate-200" />
 
             <div ref={exportRef} className="relative">
               <Btn
@@ -999,7 +1094,7 @@ export default function App() {
                 primary
                 disabled={exporting}
                 onClick={() => { setExportOpen((o) => !o); setVariantOpen(false) }}
-                title="Xuất phiếu sang PDF A4 hoặc ảnh PNG gửi Zalo"
+                title="Xuất phiếu sang PDF A4 hoặc ảnh PNG gửi Zalo (Ctrl+P để in nhanh)"
               >
                 <span className="whitespace-nowrap">Xuất &amp; Chia sẻ</span>
                 <ChevronDown size={14} />
@@ -1079,48 +1174,22 @@ export default function App() {
           </div>
         </header>
 
-        {/* Thanh công cụ ngữ cảnh 1 dòng duy nhất (48px) */}
-        <ErrorBoundary zone="Thanh công cụ ngữ cảnh" compact onRecover={() => setSelected(null)}>
-          <CanvaToolbar
-            selected={selectedObj}
-            onStyle={handleToolbarStyle}
-            onLayer={handleToolbarLayer}
-            onDuplicate={handleDuplicateSelected}
-            onToggleLock={handleToggleLock}
-            onDelete={() => handleDeleteSelected(false)}
-          />
-        </ErrorBoundary>
-
-        {notice && (
-          <div
-            role="status"
-            data-html2canvas-ignore="true"
-            className={`no-print print:hidden flex items-center justify-between gap-2 border-b px-4 py-2 text-xs font-bold ${
-              notice.type === 'error'
-                ? 'border-rose-200 bg-rose-50 text-rose-800'
-                : notice.type === 'ok'
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                  : 'border-indigo-200 bg-indigo-50 text-indigo-800'
-            }`}
-          >
-            <div className="flex items-center gap-2.5">
-              <span>{notice.text}</span>
-              {notice.action && (
-                <button
-                  type="button"
-                  onClick={notice.action.onClick}
-                  className="cursor-pointer rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-bold text-white shadow-xs transition-colors hover:bg-indigo-700"
-                >
-                  {notice.action.label}
-                </button>
-              )}
-            </div>
-            <button type="button" onClick={() => setNotice(null)} className="cursor-pointer text-[11px] font-bold opacity-75 hover:opacity-100">Đóng</button>
-          </div>
+        {/* Thanh công cụ ngữ cảnh 1 dòng duy nhất (ẩn khi Xem trước In) */}
+        {!printPreview && (
+          <ErrorBoundary zone="Thanh công cụ ngữ cảnh" compact onRecover={() => setSelected(null)}>
+            <CanvaToolbar
+              selected={selectedObj}
+              onStyle={handleToolbarStyle}
+              onLayer={handleToolbarLayer}
+              onDuplicate={handleDuplicateSelected}
+              onToggleLock={() => handleToggleLock()}
+              onDelete={() => handleDeleteSelected(false)}
+            />
+          </ErrorBoundary>
         )}
 
-        {/* Vùng làm việc Đa trang (Studio Canvas dịu mắt với dot-grid 18px) */}
-        <div ref={scroller} onMouseDown={() => { if (!wasJustTransforming()) setSelected(null) }} className="preview-scroll studio-canvas min-h-0 flex-1 overflow-auto p-8 pb-28">
+        {/* Vùng làm việc Đa trang (Studio Canvas dịu mắt với dot-grid 20px) */}
+        <div ref={scroller} onMouseDown={() => { if (!wasJustTransforming()) setSelected(null) }} className="preview-scroll studio-canvas min-h-0 flex-1 overflow-auto p-6 xl:p-8 pb-16">
           <ErrorBoundary zone="Khung thiết kế phiếu A4" onRecover={() => setSelected(null)}>
             <div className="zoom-wrap mx-auto w-fit" style={{ '--preview-zoom': zoom }}>
               {resolvedPages.map((pg, idx) => (
@@ -1155,42 +1224,109 @@ export default function App() {
                   onUpdateBlockBox={onUpdateBlockBox}
                   onUpdateCanvasItem={updateCanvasItem}
                   registerPageRef={registerPageRef}
+                  blockNumberMap={blockNumberMap}
+                  printPreview={printPreview}
                   printHidden={!selectedExportIdSet.has(pg.id)}
                   isLastPrintPage={pg.id === lastPrintPageId}
                 />
               ))}
 
-              {/* Thanh + Thêm trang mới kiểu Canva */}
-              <div data-html2canvas-ignore="true" className="no-print print:hidden mt-2 flex items-center justify-center gap-2.5" style={{ fontSize: '13px' }}>
-                <button type="button" onClick={() => st.addPage('blank')}
-                  className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-white/95 px-5 font-bold text-slate-700 shadow-xs transition-all duration-200 hover:border-indigo-400 hover:bg-indigo-50/70 hover:text-indigo-700">
-                  <FilePlus2 size={16} /> Thêm trang mới (Bài tập mở rộng)
-                </button>
-                <button type="button" onClick={() => { st.addPage('answers'); setShowTeacherAnswers(true); toast('Đã thêm Trang Đáp án GV tự động đồng bộ 100% với nội dung các trang phiếu.', 'ok') }}
-                  className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl border border-dashed border-rose-300 bg-rose-50/85 px-5 font-bold text-rose-700 shadow-xs transition-all duration-200 hover:border-rose-400 hover:bg-rose-100/80">
-                  <Eye size={16} /> Thêm Trang Đáp án GV
-                </button>
-              </div>
+              {/* Thanh + Thêm trang mới kiểu Canva (ẩn khi Xem trước In) */}
+              {!printPreview && (
+                <div data-export-ignore="true" data-html2canvas-ignore="true" className="no-print print:hidden mt-2 flex items-center justify-center gap-2.5" style={{ fontSize: '13px' }}>
+                  <button type="button" onClick={() => st.addPage('blank')}
+                    className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-white/95 px-5 font-bold text-slate-700 shadow-xs transition-all duration-200 hover:border-indigo-400 hover:bg-indigo-50/70 hover:text-indigo-700">
+                    <FilePlus2 size={16} /> Thêm trang mới (Bài tập mở rộng)
+                  </button>
+                  <button type="button" onClick={() => { st.addPage('answers'); setShowTeacherAnswers(true); toast('Đã thêm Trang Đáp án GV tự động đồng bộ 100% với nội dung các trang phiếu.', 'ok') }}
+                    className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl border border-dashed border-rose-300 bg-rose-50/85 px-5 font-bold text-rose-700 shadow-xs transition-all duration-200 hover:border-rose-400 hover:bg-rose-100/80">
+                    <Eye size={16} /> Thêm Trang Đáp án GV
+                  </button>
+                </div>
+              )}
             </div>
           </ErrorBoundary>
         </div>
 
-        {/* Thanh Zoom nổi góc dưới phải */}
-        <div data-html2canvas-ignore="true" className="no-print print:hidden fixed bottom-4 right-5 z-40 flex items-center gap-1.5 rounded-2xl border border-slate-200/90 bg-white/95 px-3 py-1.5 shadow-lg shadow-slate-900/10 backdrop-blur-md">
-          <button type="button" aria-label="Thu nhỏ" onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.1).toFixed(2)))} className="tbtn"><ZoomOut size={15} /></button>
-          <input type="range" aria-label="Mức thu phóng" min={50} max={150} value={Math.round(zoom * 100)} onChange={(e) => setZoom(Number(e.target.value) / 100)} className="w-20 cursor-pointer accent-indigo-600" />
-          <span className="w-10 text-center text-xs font-extrabold tabular-nums text-slate-700">{Math.round(zoom * 100)}%</span>
-          <button type="button" aria-label="Phóng to" onClick={() => setZoom((z) => Math.min(1.5, +(z + 0.1).toFixed(2)))} className="tbtn"><ZoomIn size={15} /></button>
-          <span className="h-4 w-px bg-slate-200" />
-          <button type="button" onClick={fitWidth} title="Vừa màn hình" className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg px-2 text-xs font-bold text-slate-700 transition-colors hover:bg-indigo-50 hover:text-indigo-700">
-            <Maximize2 size={13} /> Vừa màn hình
-          </button>
-          {!freeform && (
-            <button type="button" onClick={() => setFitting(true)} disabled={fitting} title="Tự động co gọn vừa 1 trang A4" className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg px-2 text-xs font-bold text-indigo-700 transition-colors hover:bg-indigo-50">
-              <Ruler size={13} /> Vừa 1 trang
+        {/* Toast thông báo nổi góc dưới phải, tự ẩn sau 3 giây (không gây nhảy bố cục) */}
+        {notice && (
+          <div
+            role="status"
+            data-export-ignore="true"
+            data-html2canvas-ignore="true"
+            className={`no-print print:hidden absolute bottom-12 right-4 z-50 flex max-w-md items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 text-xs font-bold shadow-xl backdrop-blur-md transition-all ${
+              notice.type === 'error'
+                ? 'border-rose-200 bg-rose-50/95 text-rose-800 shadow-rose-900/10'
+                : notice.type === 'ok'
+                  ? 'border-emerald-200 bg-emerald-50/95 text-emerald-800 shadow-emerald-900/10'
+                  : 'border-indigo-200 bg-white/95 text-slate-800 shadow-slate-900/10'
+            }`}
+          >
+            <span className="leading-snug">{notice.text}</span>
+            {notice.action && (
+              <button
+                type="button"
+                onClick={notice.action.onClick}
+                className="flex-none cursor-pointer rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-bold text-white shadow-xs transition-colors hover:bg-indigo-700"
+              >
+                {notice.action.label}
+              </button>
+            )}
+            <button
+              type="button"
+              aria-label="Đóng thông báo"
+              onClick={() => setNotice(null)}
+              className="flex h-6 w-6 flex-none cursor-pointer items-center justify-center rounded-full opacity-70 transition-colors hover:bg-black/5 hover:opacity-100"
+            >
+              <X size={13} />
             </button>
-          )}
-        </div>
+          </div>
+        )}
+
+        {/* Thanh trạng thái & Zoom cố định gọn gàng ở footer (tuyệt đối không che nội dung cuối tờ A4) */}
+        <footer
+          data-export-ignore="true"
+          data-html2canvas-ignore="true"
+          className="no-print print:hidden z-40 flex h-10 flex-none items-center justify-between gap-2 border-t border-slate-200/90 bg-white/95 px-3.5 text-xs text-slate-600 backdrop-blur-md"
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            {printPreview ? (
+              <>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-extrabold text-indigo-700 ring-1 ring-indigo-200">
+                  <FileSearch size={12} /> Chế độ Xem trước In thực tế A4
+                </span>
+                <button
+                  type="button"
+                  onClick={togglePrintPreview}
+                  className="cursor-pointer rounded-lg border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-bold text-slate-700 transition-colors hover:bg-slate-50"
+                >
+                  Thoát xem trước (Esc)
+                </button>
+              </>
+            ) : (
+              <span className="truncate text-[11px] font-semibold text-slate-500">
+                {resolvedPages.length} trang · A4 {land ? 'Ngang' : 'Dọc'} · {freeform ? 'Thiết kế tự do' : 'Tự động xếp gọn'}
+                <span className="hidden xl:inline text-slate-400"> · Ctrl+Z Hoàn tác · Ctrl+P In PDF</span>
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-none items-center gap-1.5">
+            <button type="button" aria-label="Thu nhỏ" onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.1).toFixed(2)))} className="tbtn"><ZoomOut size={15} /></button>
+            <input type="range" aria-label="Mức thu phóng" min={50} max={150} value={Math.round(zoom * 100)} onChange={(e) => setZoom(Number(e.target.value) / 100)} className="w-20 cursor-pointer accent-indigo-600" />
+            <span className="w-10 text-center text-xs font-extrabold tabular-nums text-slate-700">{Math.round(zoom * 100)}%</span>
+            <button type="button" aria-label="Phóng to" onClick={() => setZoom((z) => Math.min(1.5, +(z + 0.1).toFixed(2)))} className="tbtn"><ZoomIn size={15} /></button>
+            <span className="h-4 w-px bg-slate-200" />
+            <button type="button" onClick={fitWidth} title="Vừa màn hình" className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg px-2 text-xs font-bold text-slate-700 transition-colors hover:bg-indigo-50 hover:text-indigo-700">
+              <Maximize2 size={13} /> Vừa màn hình
+            </button>
+            {!freeform && !printPreview && (
+              <button type="button" onClick={() => setFitting(true)} disabled={fitting} title="Tự động co gọn vừa 1 trang A4" className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg px-2 text-xs font-bold text-indigo-700 transition-colors hover:bg-indigo-50">
+                <Ruler size={13} /> Vừa 1 trang
+              </button>
+            )}
+          </div>
+        </footer>
       </main>
     </div>
   )

@@ -40,7 +40,7 @@ export function PlaceValueBlock({ b, upd, show, lineArt }) {
               <tr key={i}>
                 {d.map((ch, ci) => (
                   <td key={ci} className="border border-slate-800 px-1 py-1 font-bold">
-                    {r.hide === 'digits' ? (show ? <span className="ans">{ch || '0'}</span> : '?') : (ch || '')}
+                    {!ch ? '' : r.hide === 'digits' ? (show ? <span className="ans">{ch}</span> : '?') : ch}
                   </td>
                 ))}
                 <td className="border border-slate-800 px-1.5 py-1 font-extrabold">
@@ -143,7 +143,7 @@ export function RoundMachineBlock({ b, setItem, show, lineArt }) {
                 {show ? fmtSp(res) : '?'}
               </text>
             </svg>
-            <div className="no-print flex items-center gap-1 text-[10px]">
+            <div data-export-ignore="true" data-html2canvas-ignore="true" className="no-print print:hidden flex items-center gap-1 text-[10px]">
               <input type="number" value={it.input} onChange={(e) => setItem(i, { input: Number(e.target.value) })} className="w-16 rounded border border-slate-300 px-1 py-0.5" />
               <select
                 value={it.unit}
@@ -204,7 +204,7 @@ export function MulWheelBlock({ b, setItem, show, lineArt }) {
               <circle cx="105" cy="105" r="28" fill={lineArt ? '#fff' : '#fef08a'} stroke="#000" strokeWidth="2.4" />
               <text x="105" y="111" textAnchor="middle" fontSize="17" fontWeight="800" fill="#000">{w.op} {w.factor}</text>
             </svg>
-            <div className="no-print flex items-center gap-1 text-[11px]">
+            <div data-export-ignore="true" data-html2canvas-ignore="true" className="no-print print:hidden flex items-center gap-1 text-[11px]">
               <button type="button" onClick={() => setItem(wi, { op: w.op === '×' ? ':' : '×', nums: w.op === '×' ? [2, 4, 5, 7, 8, 9].map((k) => k * w.factor) : [3, 5, 6, 8, 9, 4] })} className="cursor-pointer rounded border border-slate-200 px-1.5 py-0.5 font-bold">
                 Đổi × / :
               </button>
@@ -235,7 +235,7 @@ export function PyramidBlock({ b, upd, show, lineArt }) {
   const tri = b.tri || [4, 6, 5] // 3 đỉnh -> 3 cạnh bằng tích 2 đỉnh kề
   return (
     <div className="flex flex-col items-center gap-2">
-      <div className="no-print flex gap-1.5 text-[11px]">
+      <div data-export-ignore="true" data-html2canvas-ignore="true" className="no-print print:hidden flex gap-1.5 text-[11px]">
         <button type="button" onClick={() => upd((x) => ({ ...x, mode: 'pyramid' }))} className={`cursor-pointer rounded border px-2 py-0.5 font-bold ${mode === 'pyramid' ? 'border-amber-500 bg-amber-100' : 'border-slate-200'}`}>Tháp cộng 4 tầng</button>
         <button type="button" onClick={() => upd((x) => ({ ...x, mode: 'triangle' }))} className={`cursor-pointer rounded border px-2 py-0.5 font-bold ${mode === 'triangle' ? 'border-amber-500 bg-amber-100' : 'border-slate-200'}`}>Tam giác tích 3 đỉnh</button>
       </div>
@@ -571,10 +571,10 @@ export function ExploreSampleBlock({ b, upd, show, lineArt }) {
         <div className="mt-[0.5em] grid grid-cols-1 gap-[0.35em] sm:grid-cols-2">
           {tryItems.map((it, i) => (
             <div key={i} className="flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-[0.55em] py-[0.3em] text-[0.92em] font-bold">
-              <span>
+              <span className="whitespace-nowrap">
                 <Editable value={it.q} onCommit={(v) => setTry(i, { q: v })} />
               </span>
-              <span className="inline-flex min-w-[3.4em] flex-1 items-center justify-center border-b-[0.12em] border-dotted border-slate-700 px-1">
+              <span className="inline-flex min-w-[3.4em] flex-1 items-center justify-center whitespace-nowrap border-b-[0.12em] border-dotted border-slate-700 px-1">
                 {show ? <Editable value={String(it.a)} onCommit={(v) => setTry(i, { a: v })} className="ans" /> : <span>&nbsp;</span>}
               </span>
             </div>

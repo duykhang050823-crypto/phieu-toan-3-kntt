@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowRight, ArrowUp, Copy, Plus, Ruler, Sparkles, Trash2 } from 'lucide-react'
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { AlertTriangle, ArrowDown, ArrowRight, ArrowUp, Copy, Move, Plus, Ruler, Sparkles, Trash2 } from 'lucide-react'
 import Editable from './Editable'
 import IconSlot from './IconSlot'
 import Movable from './Movable'
@@ -46,7 +46,7 @@ const CORNERS = [
 function AddBlock({ onAdd }) {
   const [open, setOpen] = useState(false)
   return (
-    <div className="no-print relative mt-2 flex justify-center" style={{ fontSize: '13px' }}>
+    <div data-export-ignore="true" data-html2canvas-ignore="true" className="no-print print:hidden relative mt-2 flex justify-center" style={{ fontSize: '13px' }}>
       <button type="button" onClick={() => setOpen((o) => !o)}
         className="flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full border-2 border-dashed border-slate-400 bg-white/90 px-4 font-bold text-slate-600 hover:border-amber-500 hover:text-amber-700">
         <Plus size={16} /> Thêm bài tập mới vào trang này
@@ -87,6 +87,7 @@ export default function SheetPreview({
   setMeta, setOrientation, ctx, onOverflow, onAdd, onFitOnePage, onPushOverflow,
   onMovePage, onDuplicatePage, onDeletePage, onTogglePageHeader, onRenamePage,
   zoom, moveMode, selected, onSelect, onDeleteSelected, onDuplicateSelected, onLayerSelected, onToggleLock, onUpdateBlockBox, onUpdateCanvasItem, registerPageRef,
+  blockNumberMap = null, printPreview = false,
   printHidden = false, isLastPrintPage = false,
 }) {
   const { blocks = [], canvasItems = [] } = page
@@ -100,6 +101,7 @@ export default function SheetPreview({
   const lineArt = photocopy || !!th.lineArt || !!meta.bw
   const localRef = useRef(null)
   const frame = useRef(null)
+  const blocksGridRef = useRef(null)
   const lastOverRef = useRef(false)
   const [guides, setGuides] = useState([])
   const [isOver, setIsOver] = useState(false)
@@ -112,8 +114,8 @@ export default function SheetPreview({
     registerPageRef?.(page.id, el)
   }, [page.id, registerPageRef])
 
-  // Đo tràn trang A4 an toàn: có dependency array rõ ràng, dùng ResizeObserver + so sánh trạng thái trước khi setState
-  useEffect(() => {
+  // Đo tràn trang A4 chính xác theo chiều cao thực tế khi in (loại trừ toàn bộ nút/toolbar editor có data-export-ignore="true" như nút + Thêm bài tập)
+  useLayoutEffect(() => {
     const updateOver = (next) => {
       if (lastOverRef.current === next) return
       lastOverRef.current = next
@@ -132,9 +134,52 @@ export default function SheetPreview({
       cancelAnimationFrame(rafId)
       rafId = requestAnimationFrame(() => {
         const el = localRef.current
-        if (!el) return
-        // So sánh chiều cao thực tế của tờ giấy với chiều cao chuẩn A4 (ngưỡng 6px tránh rung lặp)
-        const overNow = el.scrollHeight > sheetH + 6
+        const fEl = frame.current
+        const gridEl = blocksGridRef.current
+        if (!el || !fEl) return
+        if (!gridEl || blocks.filter((b) => !b.hidden).length === 0) {
+          updateOver(false)
+          return
+        }
+
+        const sRect = el.getBoundingClientRect()
+        const scale = sRect.width > 0 ? sRect.width / sheetW : (zoom || 1)
+        const gridRect = gridEl.getBoundingClientRect()
+        const csSheet = window.getComputedStyle(el)
+        const csFrame = window.getComputedStyle(fEl)
+        const bottomReserve =
+          (parseFloat(csSheet.paddingBottom) || 0) +
+          (parseFloat(csFrame.paddingBottom) || 0) +
+          (parseFloat(csFrame.borderBottomWidth) || 0)
+
+        // Loại trừ chiều cao in-flow của các thanh công cụ nhỏ chỉ hiện trong trình soạn thảo (data-export-ignore="true")
+        let editorIgnoredH = 0
+        if (!land) {
+          gridEl.querySelectorAll('[data-export-ignore="true"]').forEach((node) => {
+            const cs = window.getComputedStyle(node)
+            if (cs.display === 'none' || cs.position === 'absolute' || cs.position === 'fixed') return
+            const h = node.getBoundingClientRect().height / scale
+            if (h > 0) editorIgnoredH += h + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0)
+          })
+        } else {
+          // A4 ngang 2 cột: tính độ cao bỏ qua lớn nhất trên 1 cột thay vì cộng dồn cả 2 cột
+          let colLeft = 0
+          let colRight = 0
+          const midX = sRect.left + sRect.width / 2
+          gridEl.querySelectorAll('[data-export-ignore="true"]').forEach((node) => {
+            const cs = window.getComputedStyle(node)
+            if (cs.display === 'none' || cs.position === 'absolute' || cs.position === 'fixed') return
+            const r = node.getBoundingClientRect()
+            const h = r.height / scale
+            if (h <= 0) return
+            if (r.left + r.width / 2 < midX) colLeft += h
+            else colRight += h
+          })
+          editorIgnoredH = Math.max(colLeft, colRight)
+        }
+
+        const printableHeight = (gridRect.bottom - sRect.top) / scale - editorIgnoredH + bottomReserve
+        const overNow = printableHeight > sheetH + 6
         updateOver(overNow)
       })
     }
@@ -142,22 +187,29 @@ export default function SheetPreview({
     check()
     const ro = new ResizeObserver(check)
     ro.observe(frameEl)
+    if (blocksGridRef.current) ro.observe(blocksGridRef.current)
     return () => {
       cancelAnimationFrame(rafId)
       ro.disconnect()
     }
-  }, [page.id, freeform, sheetH, onOverflow, blocks.length, meta.fontPt, meta.margin])
+  }, [page.id, freeform, sheetH, sheetW, land, zoom, onOverflow, blocks, page.showHeader, meta.fontPt, meta.margin, meta.lineStyle, printPreview])
 
   // Tìm các khối bài tập vượt quá ranh giới 297mm để đẩy sang Trang sau bằng 1-click
   const handlePushOverflow = () => {
     const el = localRef.current
     if (!el || blocks.length <= 1) return
     const sRect = el.getBoundingClientRect()
-    const cutY = sRect.top + sheetH * zoom
+    const scale = sRect.width > 0 ? sRect.width / sheetW : (zoom || 1)
+    const csSheet = window.getComputedStyle(el)
+    const csFrame = frame.current ? window.getComputedStyle(frame.current) : null
+    const bottomReserve =
+      (parseFloat(csSheet.paddingBottom) || 0) +
+      (csFrame ? (parseFloat(csFrame.paddingBottom) || 0) + (parseFloat(csFrame.borderBottomWidth) || 0) : 0)
+    const cutY = sRect.top + (sheetH - bottomReserve) * scale
     const overflowIds = []
     blocks.forEach((b) => {
       const node = el.querySelector(`[data-block-id="${b.id}"]`)
-      if (node && node.getBoundingClientRect().bottom > cutY - 6) overflowIds.push(b.id)
+      if (node && node.getBoundingClientRect().bottom > cutY - 4) overflowIds.push(b.id)
     })
     if (!overflowIds.length) overflowIds.push(blocks[blocks.length - 1].id)
     if (overflowIds.length === blocks.length) overflowIds.shift()
@@ -243,22 +295,25 @@ export default function SheetPreview({
     lineStyle: meta.lineStyle || 'dotted',
     baseFontPt: meta.fontPt || 13,
     zoom,
-    moveMode,
-    selected: selected?.pageId === page.id ? selected : null,
-    selectedId: selected?.pageId === page.id && selected?.kind === 'block' ? selected?.id : null,
-    onSelect: (id, kind) => { onActivate?.(); onSelect(id ? { id, kind, pageId: page.id } : null) },
-    onSelectTarget: (target) => { onActivate?.(); onSelect(target ? { ...target, pageId: page.id } : null) },
+    moveMode: printPreview ? false : moveMode,
+    printPreview,
+    selected: !printPreview && selected?.pageId === page.id ? selected : null,
+    selectedId: !printPreview && selected?.pageId === page.id && selected?.kind === 'block' ? selected?.id : null,
+    onSelect: (id, kind) => { if (printPreview) return; onActivate?.(); onSelect(id ? { id, kind, pageId: page.id } : null) },
+    onSelectTarget: (target) => { if (printPreview) return; onActivate?.(); onSelect(target ? { ...target, pageId: page.id } : null) },
   }
 
   const hiddenHeaderParts = new Set(Array.isArray(page.hiddenHeaderParts) ? page.hiddenHeaderParts : [])
   const hiddenBorderCorners = new Set(Array.isArray(page.hiddenBorderCorners) ? page.hiddenBorderCorners : [])
   const hideBorder = !!page.hideBorder
   const isSelTarget = (kind, subId, index) =>
+    !printPreview &&
     selected?.pageId === page.id &&
     selected?.kind === kind &&
     (subId === undefined || selected?.subId === subId) &&
     (index === undefined || selected?.index === index)
   const pickHeaderPart = (subId) => (e) => {
+    if (printPreview) return
     e.stopPropagation()
     onActivate?.()
     onSelect({ id: `hp_${subId}`, kind: 'headerPart', subId, pageId: page.id })
@@ -304,8 +359,14 @@ export default function SheetPreview({
     window.addEventListener('mouseup', up)
   }
 
-  let exCounter = 0
-  const exerciseNos = blocks.map((b) => (isEvalBlock(b.type) ? null : ++exCounter))
+  let fallbackCounter = 0
+  const exerciseNos = blocks.map((b) => {
+    if (blockNumberMap) {
+      return Object.prototype.hasOwnProperty.call(blockNumberMap, b.id) ? blockNumberMap[b.id] : null
+    }
+    if (b.hidden || isEvalBlock(b.type) || b.type === 'explore') return null
+    return ++fallbackCounter
+  })
 
   const hiddenCount = blocks.filter((b) => b.hidden).length + canvasItems.filter((c) => c.hidden).length
   const restoreAllHidden = () => {
@@ -315,83 +376,143 @@ export default function SheetPreview({
 
   return (
     <div className={`page-wrapper mb-10 flex flex-col items-center ${printHidden ? 'print-skip print:hidden' : ''} ${isLastPrintPage ? 'print-last' : ''}`}>
-      {/* Thanh điều khiển trang kiểu Studio (ẩn khi in & xuất ảnh) */}
-      <div
-        data-html2canvas-ignore="true"
-        className={`no-print print:hidden mb-2.5 flex items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-xs backdrop-blur-sm transition-all ${
-          isActive
-            ? 'border-indigo-200/90 bg-white/95 shadow-sm shadow-indigo-950/5'
-            : 'border-slate-200/80 bg-white/75 hover:bg-white/95'
-        }`}
-        style={{ width: land ? '297mm' : '210mm', fontSize: '12px' }}
-        onMouseDown={onActivate}
-      >
-        <div className="flex items-center gap-2 font-semibold text-slate-700">
-          <span className={`rounded-lg px-2 py-0.5 text-[11px] font-bold tracking-tight ${isActive ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-white'}`}>
-            Trang {pageIndex + 1}/{totalPages}
-          </span>
-          <Editable value={page.label} onCommit={(t) => onRenamePage?.(page.id, t)} className="font-bold text-slate-800" />
-          {(page.forceAnswer || page.isAnswerSheet) && (
-            <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700">
-              Trang Đáp án GV · Tự động đồng bộ
-            </span>
-          )}
-          {hiddenCount > 0 && (
-            <button
-              type="button"
-              onClick={restoreAllHidden}
-              title="Bấm để hiện lại tất cả chi tiết đang ẩn trên trang này"
-              className="cursor-pointer rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700 transition-colors hover:bg-indigo-100"
-            >
-              Đang ẩn {hiddenCount} chi tiết · Hiện lại
-            </button>
-          )}
+      {/* Thanh điều khiển trang kiểu Studio (ẩn khi in, xuất ảnh & chế độ Xem trước In) */}
+      {printPreview ? (
+        <div
+          data-export-ignore="true"
+          data-html2canvas-ignore="true"
+          className="no-print print:hidden mb-2 flex items-center justify-between text-[11px] font-bold text-slate-500"
+          style={{ width: land ? '297mm' : '210mm' }}
+        >
+          <span>Trang {pageIndex + 1}/{totalPages} · {page.label}</span>
+          <span>Bản xem trước in thực tế A4 ({land ? '297 × 210 mm' : '210 × 297 mm'})</span>
         </div>
-        <div className="flex items-center gap-1.5">
-          {/* Bộ chuyển đổi hướng giấy A4 [Dọc | Ngang] dạng Segmented Control */}
-          <div role="group" aria-label="Hướng giấy A4" className="inline-flex h-7 items-center rounded-lg border border-slate-200 bg-slate-100/90 p-0.5">
+      ) : (
+        <div
+          data-export-ignore="true"
+          data-html2canvas-ignore="true"
+          className={`no-print print:hidden mb-2 flex items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-xs backdrop-blur-sm transition-all ${
+            isActive
+              ? 'border-indigo-200/90 bg-white/95 shadow-sm shadow-indigo-950/5'
+              : 'border-slate-200/80 bg-white/75 hover:bg-white/95'
+          }`}
+          style={{ width: land ? '297mm' : '210mm', fontSize: '12px' }}
+          onMouseDown={onActivate}
+        >
+          <div className="flex items-center gap-2 font-semibold text-slate-700">
+            <span className={`rounded-lg px-2 py-0.5 text-[11px] font-bold tracking-tight ${isActive ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-white'}`}>
+              Trang {pageIndex + 1}/{totalPages}
+            </span>
+            <Editable value={page.label} onCommit={(t) => onRenamePage?.(page.id, t)} className="font-bold text-slate-800" />
+            {(page.forceAnswer || page.isAnswerSheet) && (
+              <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700">
+                Trang Đáp án GV · Tự động đồng bộ
+              </span>
+            )}
+            {hiddenCount > 0 && (
+              <button
+                type="button"
+                onClick={restoreAllHidden}
+                title="Bấm để hiện lại tất cả chi tiết đang ẩn trên trang này"
+                className="cursor-pointer rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700 transition-colors hover:bg-indigo-100"
+              >
+                Đang ẩn {hiddenCount} chi tiết · Hiện lại
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-1.5">
+            {/* Bộ chuyển đổi hướng giấy A4 [Dọc | Ngang] dạng Segmented Control */}
+            <div role="group" aria-label="Hướng giấy A4" className="inline-flex h-7 items-center rounded-lg border border-slate-200 bg-slate-100/90 p-0.5">
+              <button
+                type="button"
+                onClick={() => setOrientation?.('portrait')}
+                title="Khổ A4 Dọc (210 × 297 mm)"
+                className={`inline-flex h-full cursor-pointer items-center gap-1 rounded-md px-2 text-[11px] font-bold transition-all ${!land ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-500 hover:text-slate-900'}`}
+              >
+                <span className="inline-block h-3 w-2 rounded-[2px] border-[1.5px] border-current" /> Dọc
+              </button>
+              <button
+                type="button"
+                onClick={() => setOrientation?.('landscape')}
+                title="Khổ A4 Ngang (297 × 210 mm – tự chia 2 cột bài tập)"
+                className={`inline-flex h-full cursor-pointer items-center gap-1 rounded-md px-2 text-[11px] font-bold transition-all ${land ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-500 hover:text-slate-900'}`}
+              >
+                <span className="inline-block h-2 w-3 rounded-[2px] border-[1.5px] border-current" /> Ngang
+              </button>
+            </div>
+            <button type="button" onClick={() => onTogglePageHeader?.(page.id)} title="Bật/tắt phần đầu phiếu (Trường, Lớp, Tiêu đề) ở trang này"
+              className={`cursor-pointer rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors ${page.showHeader ? 'border-indigo-200 bg-indigo-50 text-indigo-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>
+              {page.showHeader ? 'Có đầu phiếu' : 'Ẩn đầu phiếu'}
+            </button>
+            <span className="mx-0.5 h-4 w-px bg-slate-200" />
+            <button type="button" disabled={pageIndex === 0} onClick={() => onMovePage?.(page.id, -1)} title="Đưa trang lên trên" aria-label="Đưa trang lên trên" className="tbtn"><ArrowUp size={14} /></button>
+            <button type="button" disabled={pageIndex === totalPages - 1} onClick={() => onMovePage?.(page.id, 1)} title="Đưa trang xuống dưới" aria-label="Đưa trang xuống dưới" className="tbtn"><ArrowDown size={14} /></button>
+            <button type="button" onClick={() => onDuplicatePage?.(page.id)} title="Nhân bản trang này" aria-label="Nhân bản trang" className="tbtn"><Copy size={14} /></button>
+            {totalPages > 1 && (
+              <button type="button" onClick={() => onDeletePage?.(page.id)} title="Xóa trang này" aria-label="Xóa trang" className="tbtn !text-rose-600 hover:!bg-rose-50"><Trash2 size={14} /></button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Dải thông báo ngoài tờ A4 (cảnh báo Vượt khổ A4 hoặc hướng dẫn Thiết kế tự do) — không bao giờ đè lên Bài 1 hay nội dung phiếu */}
+      {!printPreview && !freeform && isOver && (
+        <div
+          data-export-ignore="true"
+          data-html2canvas-ignore="true"
+          role="alert"
+          className="no-print print:hidden mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50/95 px-3 py-1.5 text-xs shadow-xs"
+          style={{ width: land ? '297mm' : '210mm', fontSize: '12px' }}
+        >
+          <div className="flex items-center gap-1.5 font-extrabold text-rose-700">
+            <AlertTriangle size={14} className="flex-none" />
+            <span>Nội dung đang vượt khổ A4 chuẩn</span>
+          </div>
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setOrientation?.('portrait')}
-              title="Khổ A4 Dọc (210 × 297 mm)"
-              className={`inline-flex h-full cursor-pointer items-center gap-1 rounded-md px-2 text-[11px] font-bold transition-all ${!land ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-500 hover:text-slate-900'}`}
+              onClick={onFitOnePage}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-bold text-white shadow-xs transition-colors hover:bg-indigo-700"
             >
-              <span className="inline-block h-3 w-2 rounded-[2px] border-[1.5px] border-current" /> Dọc
+              <Ruler size={12} /> Tự động co gọn vừa 1 trang
             </button>
             <button
               type="button"
-              onClick={() => setOrientation?.('landscape')}
-              title="Khổ A4 Ngang (297 × 210 mm – tự chia 2 cột bài tập)"
-              className={`inline-flex h-full cursor-pointer items-center gap-1 rounded-md px-2 text-[11px] font-bold transition-all ${land ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-500 hover:text-slate-900'}`}
+              onClick={handlePushOverflow}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white shadow-xs transition-colors hover:bg-rose-700"
             >
-              <span className="inline-block h-2 w-3 rounded-[2px] border-[1.5px] border-current" /> Ngang
+              Đẩy bài dư sang Trang {pageIndex + 2} <ArrowRight size={12} />
             </button>
           </div>
-          <button type="button" onClick={() => onTogglePageHeader?.(page.id)} title="Bật/tắt phần đầu phiếu (Trường, Lớp, Tiêu đề) ở trang này"
-            className={`cursor-pointer rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors ${page.showHeader ? 'border-indigo-200 bg-indigo-50 text-indigo-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>
-            {page.showHeader ? 'Có đầu phiếu' : 'Ẩn đầu phiếu'}
-          </button>
-          <span className="mx-0.5 h-4 w-px bg-slate-200" />
-          <button type="button" disabled={pageIndex === 0} onClick={() => onMovePage?.(page.id, -1)} title="Đưa trang lên trên" aria-label="Đưa trang lên trên" className="tbtn"><ArrowUp size={14} /></button>
-          <button type="button" disabled={pageIndex === totalPages - 1} onClick={() => onMovePage?.(page.id, 1)} title="Đưa trang xuống dưới" aria-label="Đưa trang xuống dưới" className="tbtn"><ArrowDown size={14} /></button>
-          <button type="button" onClick={() => onDuplicatePage?.(page.id)} title="Nhân bản trang này" aria-label="Nhân bản trang" className="tbtn"><Copy size={14} /></button>
-          {totalPages > 1 && (
-            <button type="button" onClick={() => onDeletePage?.(page.id)} title="Xóa trang này" aria-label="Xóa trang" className="tbtn !text-rose-600 hover:!bg-rose-50"><Trash2 size={14} /></button>
-          )}
         </div>
-      </div>
+      )}
+
+      {!printPreview && freeform && (
+        <div
+          data-export-ignore="true"
+          data-html2canvas-ignore="true"
+          className="no-print print:hidden mb-2 flex items-center justify-between gap-2 rounded-xl border border-indigo-200/90 bg-indigo-50/90 px-3 py-1.5 text-[11px] font-bold text-indigo-800 shadow-xs"
+          style={{ width: land ? '297mm' : '210mm' }}
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <Move size={13} className="flex-none text-indigo-600" />
+            Chế độ Thiết kế tự do: kéo thả, đổi cỡ 8 điểm, xoay, khóa vị trí &amp; căn lề thông minh
+          </span>
+          <span className="text-[10px] font-semibold text-indigo-600">Bấm biểu tượng Khóa trên khối để cố định vị trí</span>
+        </div>
+      )}
 
       <SheetCtx.Provider value={enrichedCtx}>
-        <div className={`a4-paper-shell transition-shadow ${isActive ? 'ring-2 ring-indigo-500/35 ring-offset-2 ring-offset-[#EEF2F6]' : ''}`}>
+        <div className={`a4-paper-shell transition-shadow ${!printPreview && isActive ? 'ring-2 ring-indigo-500/35 ring-offset-2 ring-offset-[#EEF2F6]' : ''}`}>
           <div
             ref={bindRef}
             data-page-id={page.id}
             onMouseDown={() => {
-              if (wasJustTransforming()) return
+              if (printPreview || wasJustTransforming()) return
               onActivate?.()
               onSelect(null)
             }}
-            className={`sheet font-body ${meta.bw ? 'bw' : ''} ${photocopy ? 'is-photocopy' : ''} ${lineArt ? 'is-lineart' : ''} ${freeform ? 'sheet-freeform' : ''} ${meta.printKeepBg === false ? 'print-no-bg' : ''} ${meta.printEco ? 'print-eco' : ''}`}
+            className={`sheet font-body ${printPreview ? 'export-clean print-preview-mode' : ''} ${meta.bw ? 'bw' : ''} ${photocopy ? 'is-photocopy' : ''} ${lineArt ? 'is-lineart' : ''} ${freeform ? 'sheet-freeform' : ''} ${meta.printKeepBg === false ? 'print-no-bg' : ''} ${meta.printEco ? 'print-eco' : ''}`}
           style={{
             width: land ? '297mm' : '210mm',
             minHeight: land ? '210mm' : '297mm',
@@ -419,6 +540,7 @@ export default function SheetPreview({
           <div
             ref={frame}
             onMouseDown={(e) => {
+              if (printPreview) return
               if (e.target === frame.current) {
                 e.stopPropagation()
                 onActivate?.()
@@ -458,6 +580,7 @@ export default function SheetPreview({
                   src={borderCornerImg}
                   alt=""
                   onMouseDown={(e) => {
+                    if (printPreview) return
                     e.stopPropagation()
                     onActivate?.()
                     onSelect({ id: `bc_${i}`, kind: 'borderCorner', index: i, pageId: page.id })
@@ -480,6 +603,7 @@ export default function SheetPreview({
                 <span
                   key={i}
                   onMouseDown={(e) => {
+                    if (printPreview) return
                     e.stopPropagation()
                     onActivate?.()
                     onSelect({ id: `deco_${i}`, kind: 'deco', index: i, pageId: page.id })
@@ -496,6 +620,7 @@ export default function SheetPreview({
               <header
                 ref={headerRef}
                 onMouseDown={(e) => {
+                  if (printPreview) return
                   e.stopPropagation()
                   onActivate?.()
                   onSelect({ id: 'header', kind: 'header', pageId: page.id })
@@ -625,7 +750,7 @@ export default function SheetPreview({
             {/* Chế độ Tự động xếp gọn: A4 Dọc xếp 1 cột dọc; A4 Ngang tự chia 2 cột grid-cols-2 (khung Đánh giá trải ngang toàn trang) */}
             {!freeform ? (
               <div className={`relative z-10 flex flex-1 flex-col gap-3 ${borderTile ? 'pb-4' : ''}`}>
-                <div className={land ? 'grid grid-cols-2 items-start gap-4' : 'flex flex-col gap-3'}>
+                <div ref={blocksGridRef} className={land ? 'grid grid-cols-2 items-start gap-4' : 'flex flex-col gap-3'}>
                   {blocks.map((b, i) => {
                     const spanFull = land && isEvalBlock(b.type)
                     return (
@@ -635,32 +760,21 @@ export default function SheetPreview({
                     )
                   })}
                 </div>
-                <AddBlock onAdd={(t) => onAdd(t, page.id)} />
+                {!printPreview && <AddBlock onAdd={(t) => onAdd(t, page.id)} />}
               </div>
             ) : (
-              <div className="relative z-10 flex-1">
-                <div className="no-print absolute right-2 top-0 rounded-full bg-blue-100 px-2.5 py-0.5 text-[11px] font-bold text-blue-700">
-                  Chế độ Thiết kế tự do: kéo, đổi cỡ 8 điểm, xoay &amp; căn lề thông minh
-                </div>
-              </div>
+              <div className="relative z-10 flex-1" />
             )}
           </div>
 
-          {/* Đường cắt trang A4 trực quan + 2 nút 1-click xử lý tràn */}
-          {!freeform && isOver && (
-            <div className="no-print absolute left-0 right-0 z-40 border-t-2 border-dashed border-rose-500" style={{ top: `${sheetH}px`, fontSize: '12px' }}>
-              <div className="absolute right-3 -top-4 flex items-center gap-1.5 rounded-full border border-rose-300 bg-white px-2.5 py-1 shadow-lg">
-                <span className="font-extrabold text-rose-600">Vượt khổ A4</span>
-                <button type="button" onClick={onFitOnePage}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-indigo-600 px-2.5 py-0.5 font-extrabold text-white transition-colors hover:bg-indigo-700">
-                  <Ruler size={12} /> Tự động co gọn vừa 1 trang
-                </button>
-                <button type="button" onClick={handlePushOverflow}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-blue-600 px-2.5 py-0.5 font-extrabold text-white hover:bg-blue-700">
-                  Đẩy bài dư sang Trang {pageIndex + 2} <ArrowRight size={12} />
-                </button>
-              </div>
-            </div>
+          {/* Đường kẻ mảnh gợi ý giới hạn 297mm (không có hộp nổi che chữ — toàn bộ nút xử lý đã chuyển lên dải ngoài tờ A4) */}
+          {!printPreview && !freeform && isOver && (
+            <div
+              data-export-ignore="true"
+              data-html2canvas-ignore="true"
+              className="no-print print:hidden pointer-events-none absolute left-0 right-0 z-30 border-t-2 border-dashed border-rose-400/80"
+              style={{ top: `${sheetH}px` }}
+            />
           )}
 
           {/* Lớp Freeform: khối bài tập */}
@@ -670,20 +784,20 @@ export default function SheetPreview({
               <CanvasBox
                 key={b.id}
                 item={{ ...box, id: b.id, kind: 'block', style: b.style, autoHeight: true }}
-                selected={selected?.pageId === page.id && selected?.id === b.id}
+                selected={!printPreview && selected?.pageId === page.id && selected?.id === b.id}
                 zoom={zoom}
                 sheetW={sheetW}
                 sheetH={sheetH}
                 baseFontPt={meta.fontPt || 13}
                 otherRects={allRects.filter((r) => r.id !== b.id)}
-                onSelect={() => { onActivate?.(); onSelect({ id: b.id, kind: 'block', pageId: page.id }) }}
+                onSelect={() => { if (printPreview) return; onActivate?.(); onSelect({ id: b.id, kind: 'block', pageId: page.id }) }}
                 onChange={(patch, k) => onUpdateBlockBox(page.id, b.id, patch, k)}
                 onGuides={setGuides}
                 onDelete={() => onDeleteSelected?.(false)}
                 onDuplicate={() => onDuplicateSelected?.()}
                 onLayer={(d) => onLayerSelected?.(d)}
                 onToggleHide={(hid) => ctx.ub(b.id, (x) => ({ ...x, hidden: hid }))}
-                onUnlock={() => onToggleLock?.()}
+                onToggleLock={() => onToggleLock?.({ id: b.id, kind: 'block', pageId: page.id })}
               >
                 <BlockShell b={b} index={i} exerciseNo={exerciseNos[i]} total={blocks.length} freeform />
               </CanvasBox>
@@ -695,20 +809,20 @@ export default function SheetPreview({
             <CanvasBox
               key={item.id}
               item={item}
-              selected={selected?.pageId === page.id && selected?.id === item.id}
+              selected={!printPreview && selected?.pageId === page.id && selected?.id === item.id}
               zoom={zoom}
               sheetW={sheetW}
               sheetH={sheetH}
               baseFontPt={meta.fontPt || 13}
               otherRects={allRects.filter((r) => r.id !== item.id)}
-              onSelect={() => { onActivate?.(); onSelect({ id: item.id, kind: 'canvas', pageId: page.id }) }}
+              onSelect={() => { if (printPreview) return; onActivate?.(); onSelect({ id: item.id, kind: 'canvas', pageId: page.id }) }}
               onChange={(patch, k) => onUpdateCanvasItem(page.id, item.id, (c) => ({ ...c, ...patch }), k)}
               onGuides={setGuides}
               onDelete={() => onDeleteSelected?.(false)}
               onDuplicate={() => onDuplicateSelected?.()}
               onLayer={(d) => onLayerSelected?.(d)}
               onToggleHide={(hid) => onUpdateCanvasItem(page.id, item.id, (c) => ({ ...c, hidden: hid }))}
-              onUnlock={() => onToggleLock?.()}
+              onToggleLock={() => onToggleLock?.({ id: item.id, kind: 'canvas', pageId: page.id })}
               onUpdateParams={
                 item.kind === 'mathviz'
                   ? (nextParams, fieldKey) =>

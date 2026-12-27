@@ -2,12 +2,33 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 4px 14px -2px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.05);
+  --shadow-paper: 0 1px 2px rgba(15, 23, 42, 0.05), 0 12px 28px -6px rgba(15, 23, 42, 0.1), 0 28px 60px -16px rgba(15, 23, 42, 0.15);
+  --transition-fast: 150ms ease;
+  --surface-app: #F8FAFC;
+  --surface-card: #FFFFFF;
+  --border-subtle: #E2E8F0;
+  --ink-primary: #0F172A;
+  --ink-secondary: #475569;
+}
+
 html, body, #root { height: 100%; }
 body {
   margin: 0;
-  background: #F8FAFC;
+  background: var(--surface-app);
   font-family: "Be Vietnam Pro", Nunito, Quicksand, system-ui, sans-serif;
-  color: #0F172A;
+  color: var(--ink-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -27,10 +48,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .a4-paper-shell {
   position: relative;
   border-radius: 4px;
-  box-shadow:
-    0 1px 2px rgba(15, 23, 42, 0.05),
-    0 12px 28px -6px rgba(15, 23, 42, 0.1),
-    0 28px 60px -16px rgba(15, 23, 42, 0.15);
+  box-shadow: var(--shadow-paper);
   outline: 1px solid rgba(15, 23, 42, 0.07);
 }
 
@@ -257,12 +275,26 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .dline { height: 2.1em; border-bottom: 0.13em dotted #64748B; display: flex; align-items: flex-end; padding-bottom: 0.1em; }
 .foot-card { border: 0.11em solid var(--goal-border, var(--accent)); border-radius: 0.85em; padding: 0.4em 0.75em; background: var(--goal-soft, var(--soft)); }
 
-/* ===== Trạng thái xuất sạch (.export-clean): ẩn 100% khung căn chỉnh, viền thiết kế & nút phụ trợ khi chụp PNG / In ===== */
+/* ===== Trạng thái xuất sạch (.export-clean) & Xem trước In (.print-preview-mode): ẩn 100% khung căn chỉnh, viền thiết kế & nút phụ trợ ===== */
 .export-clean .no-print,
 .export-clean [data-html2canvas-ignore="true"],
+.export-clean [data-export-ignore="true"],
 .export-clean .block-tools,
-.export-clean .mv-handle {
+.export-clean .mv-handle,
+.export-clean .icon-ghost,
+.print-preview-mode .no-print,
+.print-preview-mode [data-html2canvas-ignore="true"],
+.print-preview-mode [data-export-ignore="true"],
+.print-preview-mode .block-tools,
+.print-preview-mode .mv-handle,
+.print-preview-mode .icon-ghost {
   display: none !important;
+}
+.print-preview-mode * {
+  cursor: default !important;
+}
+.print-preview-mode .canvas-box:hover {
+  outline: none !important;
 }
 .export-clean .movable-item {
   box-shadow: none !important;
@@ -324,7 +356,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     print-color-adjust: exact !important;
     color-adjust: exact !important;
   }
-  .no-print, .print\:hidden, [data-html2canvas-ignore="true"], aside, header.app-toolbar, .app-toolbar, .mv-handle, [role="dialog"], [aria-modal="true"] {
+  .no-print, .print\:hidden, [data-html2canvas-ignore="true"], [data-export-ignore="true"], .icon-ghost, aside, header.app-toolbar, .app-toolbar, .mv-handle, [role="dialog"], [aria-modal="true"] {
     display: none !important;
   }
   html, body, #root, .app-shell, main, .preview-scroll, .studio-canvas, .zoom-wrap, .a4-paper-shell, .page-wrapper {

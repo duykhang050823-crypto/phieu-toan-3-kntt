@@ -197,7 +197,48 @@ export const cipherBlk = (rng, exprs, promptPrefix = 'Trò chơi Giải mã mậ
   })
 }
 
-// Tạo bài toán mê cung 3×3 tìm đường qua các ô thỏa điều kiện (đường đi nối liền từ ô 0 → ô 8)
+// Tìm đường đi ngắn nhất hợp lệ (4 hướng kề cạnh) từ ô 0 đến ô cuối cùng (size*size - 1) trong tập ô path
+// Đảm bảo Đáp án GV KHÔNG BAO GIỜ tô dư ô nhánh ngoài đường đi chính
+export function computeShortestMazePath(size, path = []) {
+  const n = size === 4 ? 4 : 3
+  const goal = n * n - 1
+  const allowed = new Set(Array.isArray(path) ? path : [])
+  if (!allowed.has(0) || !allowed.has(goal)) return [...allowed]
+
+  const queue = [0]
+  const prev = new Map([[0, -1]])
+  while (queue.length > 0) {
+    const cur = queue.shift()
+    if (cur === goal) {
+      const res = []
+      let p = cur
+      while (p !== -1) {
+        res.push(p)
+        p = prev.get(p)
+      }
+      return res.reverse()
+    }
+    const r = Math.floor(cur / n)
+    const c = cur % n
+    const dirs = [
+      [r, c + 1],
+      [r + 1, c],
+      [r, c - 1],
+      [r - 1, c],
+    ]
+    for (const [nr, nc] of dirs) {
+      if (nr < 0 || nr >= n || nc < 0 || nc >= n) continue
+      const next = nr * n + nc
+      if (allowed.has(next) && !prev.has(next)) {
+        prev.set(next, cur)
+        queue.push(next)
+      }
+    }
+  }
+  return [...allowed]
+}
+
+// Tạo bài toán mê cung 3×3 tìm đường qua các ô thỏa điều kiện (đường đi ngắn nhất duy nhất từ ô 0 → ô 8, không nhánh thừa)
 const MAZE_PATHS = [
   [0, 1, 4, 7, 8],
   [0, 3, 4, 5, 8],
@@ -206,7 +247,8 @@ const MAZE_PATHS = [
 ]
 
 export function buildMaze(rng, prompt, goodGen, badGen, theme = 'bee') {
-  const path = rng.pick(MAZE_PATHS)
+  const rawPath = rng.pick(MAZE_PATHS)
+  const path = computeShortestMazePath(3, rawPath)
   const pathSet = new Set(path)
   const cells = Array.from({ length: 9 }, (_, i) => (pathSet.has(i) ? goodGen(i) : badGen(i)))
   return mazeBlk(prompt, { mazeTheme: theme, cells, path })

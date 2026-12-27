@@ -41,7 +41,8 @@ export async function exportPagesToPng(pageItems, lessonNo) {
 
   const filter = (node) =>
     !(node?.classList && node.classList.contains('no-print')) &&
-    !(node?.getAttribute && node.getAttribute('data-html2canvas-ignore') === 'true')
+    !(node?.getAttribute && node.getAttribute('data-html2canvas-ignore') === 'true') &&
+    !(node?.getAttribute && node.getAttribute('data-export-ignore') === 'true')
 
   if (document.fonts && document.fonts.ready) {
     try { await document.fonts.ready } catch { /* ignore */ }

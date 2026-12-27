@@ -78,7 +78,13 @@ export default function IconSlot({ name, onChange, size = '2.4em', ghost = true,
   if (!name && !ghost) return null
 
   return (
-    <span ref={triggerRef} className={`relative inline-flex align-middle ${className}`} style={{ fontSize: 'inherit' }}>
+    <span
+      ref={triggerRef}
+      data-export-ignore={name ? undefined : 'true'}
+      data-html2canvas-ignore={name ? undefined : 'true'}
+      className={`relative inline-flex align-middle ${name ? '' : 'no-print print:hidden'} ${className}`}
+      style={{ fontSize: 'inherit' }}
+    >
       <button
         type="button"
         onClick={(e) => {
@@ -86,7 +92,7 @@ export default function IconSlot({ name, onChange, size = '2.4em', ghost = true,
           setOpen((o) => !o)
         }}
         aria-label="Đổi hình minh họa"
-        className={`icon-slot ${name ? '' : 'no-print icon-ghost'}`}
+        className={`icon-slot ${name ? '' : 'no-print print:hidden icon-ghost'}`}
         style={{ width: size, height: size }}
       >
         {name ? <Icon name={name} size="100%" lineArt={lineArt} /> : <span className="text-[10px] leading-none text-slate-400">+ hình</span>}
@@ -94,6 +100,7 @@ export default function IconSlot({ name, onChange, size = '2.4em', ghost = true,
       {open && pos && createPortal(
         <div
           ref={popoverRef}
+          data-export-ignore="true"
           data-html2canvas-ignore="true"
           onMouseDown={(e) => e.stopPropagation()}
           onPointerDown={(e) => e.stopPropagation()}

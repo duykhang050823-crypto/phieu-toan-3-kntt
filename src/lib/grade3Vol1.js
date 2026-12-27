@@ -791,16 +791,16 @@ export function generateGrade3Vol1(kind, goal, seed) {
     if (goal === 'kp') {
       const exp = exploreBlk('Khám phá "Điểm ở giữa" và "Trung điểm của đoạn thẳng":', {
         badge: 'Quan sát mẫu · Trung điểm đoạn thẳng',
-        example: `A ——— M ——— B  (AM = MB = ${half1} cm)`,
+        example: `A — M — B (AM\u00A0=\u00A0MB\u00A0=\u00A0${half1}\u00A0cm)`,
         steps: [
           `Ba điểm A, M, B thẳng hàng và M nằm giữa A, B → M là điểm ở giữa hai điểm A và B.`,
-          `Đo thấy AM = ${half1} cm và MB = ${half1} cm (hai đoạn bằng nhau).`,
-          `Vậy M là TRUNG ĐIỂM của đoạn thẳng AB (AB = ${half1 * 2} cm).`,
+          `Đo thấy AM\u00A0=\u00A0${half1}\u00A0cm và MB\u00A0=\u00A0${half1}\u00A0cm (hai đoạn bằng nhau: AM\u00A0=\u00A0MB).`,
+          `Vậy M là TRUNG ĐIỂM của đoạn thẳng AB (AB\u00A0=\u00A0${half1 * 2}\u00A0cm).`,
         ],
         rule: 'Trung điểm của đoạn thẳng phải thỏa mãn 2 điều kiện: ở giữa hai đầu mút và chia đoạn thẳng thành hai phần bằng nhau.',
         tryItems: [
-          { q: `AB = ${half2 * 2} cm, M là trung điểm → AM =`, a: `${half2} cm` },
-          { q: `MB = ${half1 + 2} cm, M là trung điểm → AB =`, a: `${(half1 + 2) * 2} cm` },
+          { q: `AB\u00A0=\u00A0${half2 * 2}\u00A0cm, M là trung điểm → AM\u00A0=`, a: `${half2} cm` },
+          { q: `MB\u00A0=\u00A0${half1 + 2}\u00A0cm, M là trung điểm → AB\u00A0=`, a: `${(half1 + 2) * 2} cm` },
         ],
       })
       const viz = vizRow('Quan sát hình vẽ trung điểm M rồi điền số thích hợp:', [
@@ -838,10 +838,10 @@ export function generateGrade3Vol1(kind, goal, seed) {
     // lt
     const len = rng.int(4, 8) * 4
     const cmp = cmpBlk('So sánh độ dài các đoạn thẳng (điền >, <, =):', [
-      [`${len} : 2`, `${len / 2}`],
-      [`${half1} × 2`, `${half1 * 2 + 2}`],
-      [`${half2 * 2} : 2`, `${half1}`],
-      [`${len} : 4`, `${len / 2}`],
+      [`${len} cm : 2`, `${len / 2} cm`],
+      [`${half1} dm × 2`, `${half1 * 2 + 2} dm`],
+      [`${half2 * 2} mm : 2`, `${half1} mm`],
+      [`${len} m : 4`, `${len / 2} m`],
     ])
     const w2 = word2(
       `Đoạn thẳng AB dài ${len} cm. Gọi M là trung điểm của đoạn thẳng AB, và N là trung điểm của đoạn thẳng AM. Tính độ dài đoạn thẳng AN.`,

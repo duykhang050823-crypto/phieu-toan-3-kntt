@@ -3,6 +3,7 @@ import Editable from './Editable'
 import Movable from './Movable'
 import { Icon } from './icons'
 import { calcVertical, evalExpr } from '../lib/math'
+import { computeShortestMazePath } from '../lib/grade3Helpers'
 
 /* ============================================================
    1. CHUỖI PHÉP TÍNH (Chain Calculation: tàu hỏa / lá sen / hạt mầm)
@@ -67,7 +68,7 @@ export function ChainBlock({ b, upd, show, lineArt }) {
 
   return (
     <div>
-      <div className="no-print mb-1.5 flex items-center gap-1" style={{ fontSize: '12px' }}>
+      <div data-export-ignore="true" data-html2canvas-ignore="true" className="no-print print:hidden mb-1.5 flex items-center gap-1" style={{ fontSize: '12px' }}>
         <span className="font-bold text-slate-500">Hình dạng:</span>
         {CHAIN_STYLES.map(([k, l]) => (
           <button key={k} type="button" onClick={() => upd((x) => ({ ...x, chainStyle: k }))}
@@ -112,6 +113,7 @@ export function MazeBlock({ b, upd, show, lineArt }) {
   const mt = MAZE_THEMES[b.mazeTheme] || MAZE_THEMES.mouse
   const cells = b.cells || []
   const path = b.path || []
+  const shortestPathSet = new Set(computeShortestMazePath(size, path))
 
   const setSize = (n) => {
     if (n === size) return
@@ -130,7 +132,7 @@ export function MazeBlock({ b, upd, show, lineArt }) {
 
   return (
     <div>
-      <div className="no-print mb-1.5 flex flex-wrap items-center gap-1" style={{ fontSize: '12px' }}>
+      <div data-export-ignore="true" data-html2canvas-ignore="true" className="no-print print:hidden mb-1.5 flex flex-wrap items-center gap-1" style={{ fontSize: '12px' }}>
         <span className="font-bold text-slate-500">Nhân vật:</span>
         {Object.entries(MAZE_THEMES).map(([k, v]) => (
           <button key={k} type="button" onClick={() => upd((x) => ({ ...x, mazeTheme: k }))}
@@ -154,7 +156,7 @@ export function MazeBlock({ b, upd, show, lineArt }) {
         </div>
         <div className="grid gap-[0.3em]" style={{ gridTemplateColumns: `repeat(${size}, minmax(3.2em, 4.2em))` }}>
           {Array.from({ length: size * size }).map((_, i) => {
-            const onPath = show && path.includes(i)
+            const onPath = show && shortestPathSet.has(i)
             return (
               <div
                 key={i}
@@ -236,7 +238,7 @@ export function ColorByBlock({ b, upd, show, zoom, moveMode }) {
   const threshold = Number(b.threshold) || 15
   return (
     <div>
-      <div className="no-print mb-1.5 flex flex-wrap items-center gap-1" style={{ fontSize: '12px' }}>
+      <div data-export-ignore="true" data-html2canvas-ignore="true" className="no-print print:hidden mb-1.5 flex flex-wrap items-center gap-1" style={{ fontSize: '12px' }}>
         <span className="font-bold text-slate-500">Hình tô:</span>
         {COLOR_SHAPES.map(([k, l]) => (
           <button key={k} type="button" onClick={() => upd((x) => ({ ...x, shape: k }))}
@@ -289,7 +291,7 @@ export function SpotFixBlock({ b, upd, show, zoom, moveMode }) {
         const real = calcVertical(it.a, it.b, it.op)
         const isCorrect = !it.misaligned && real != null && String(real) === String(it.shown).trim()
         return (
-          <Movable key={i} pos={it.pos} onMove={(pos) => setItem(i, { pos })} zoom={zoom} moveMode={moveMode} className="flex items-start gap-[0.6em] rounded-xl border border-slate-300 bg-white px-[0.65em] py-[0.45em]">
+          <Movable key={i} pos={it.pos} onMove={(pos) => setItem(i, { pos })} zoom={zoom} moveMode={moveMode} className="group/spot relative flex items-start gap-[0.6em] rounded-xl border border-slate-300 bg-white px-[0.65em] py-[0.45em]">
             {/* Phép tính Rô-bốt làm */}
             <div>
               <div className="vcalc" style={{ width: '4.6ch' }}>
@@ -303,9 +305,15 @@ export function SpotFixBlock({ b, upd, show, zoom, moveMode }) {
                 <div className="vline" />
                 <div className="vrow"><Editable value={String(it.shown)} onCommit={(t) => setItem(i, { shown: t })} /></div>
               </div>
-              <button type="button" onClick={() => setItem(i, { misaligned: !it.misaligned })}
-                className="no-print mt-1 cursor-pointer rounded border border-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-500 hover:bg-amber-50">
-                {it.misaligned ? 'Đang lệch hàng' : 'Đặt lệch hàng'}
+              <button
+                type="button"
+                data-export-ignore="true"
+                data-html2canvas-ignore="true"
+                onClick={() => setItem(i, { misaligned: !it.misaligned })}
+                title="Bật/tắt chế độ cố tình đặt lệch hàng để tạo lỗi sai cho học sinh tìm"
+                className="no-print print:hidden pointer-events-none absolute -bottom-2.5 left-1.5 z-10 cursor-pointer rounded-md border border-slate-200 bg-white/95 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 opacity-0 shadow-xs transition-opacity group-hover/spot:pointer-events-auto group-hover/spot:opacity-100 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+              >
+                {it.misaligned ? 'Đã bật lệch hàng' : 'Đặt lệch hàng'}
               </button>
             </div>
             {/* Ô Đ/S + khung đặt tính lại */}
@@ -373,7 +381,7 @@ export function MeasureBlock({ b, upd, show, lineArt }) {
                   ))}
                 </div>
               </div>
-              <div className="no-print mb-1 flex gap-1" style={{ fontSize: '11px' }}>
+              <div data-export-ignore="true" data-html2canvas-ignore="true" className="no-print print:hidden mb-1 flex gap-1" style={{ fontSize: '11px' }}>
                 {[1, 2, 5].map((w) => (
                   <button key={w} type="button" onClick={() => setItem(i, { weights: [...weights.slice(0, 2), w] })}
                     className="cursor-pointer rounded border border-slate-200 px-1.5 py-0.5 font-bold hover:bg-amber-50">+{w}kg</button>
@@ -407,7 +415,7 @@ export function MeasureBlock({ b, upd, show, lineArt }) {
                   </svg>
                 ))}
               </div>
-              <div className="no-print mb-1 flex gap-1" style={{ fontSize: '11px' }}>
+              <div data-export-ignore="true" data-html2canvas-ignore="true" className="no-print print:hidden mb-1 flex gap-1" style={{ fontSize: '11px' }}>
                 <button type="button" onClick={() => setItem(i, { count: Math.max(1, cnt - 1) })} className="cursor-pointer rounded border border-slate-200 px-1.5 font-bold">- ca</button>
                 <button type="button" onClick={() => setItem(i, { count: Math.min(6, cnt + 1) })} className="cursor-pointer rounded border border-slate-200 px-1.5 font-bold">+ ca</button>
               </div>
@@ -443,7 +451,7 @@ export function MeasureBlock({ b, upd, show, lineArt }) {
                 ))}
               </svg>
             </div>
-            <div className="no-print mb-1 flex gap-1" style={{ fontSize: '11px' }}>
+            <div data-export-ignore="true" data-html2canvas-ignore="true" className="no-print print:hidden mb-1 flex gap-1" style={{ fontSize: '11px' }}>
               <button type="button" onClick={() => setItem(i, { length: Math.max(2, len - 1) })} className="cursor-pointer rounded border border-slate-200 px-1.5 font-bold">- 1{it.unit || 'cm'}</button>
               <button type="button" onClick={() => setItem(i, { length: Math.min(10, len + 1) })} className="cursor-pointer rounded border border-slate-200 px-1.5 font-bold">+ 1{it.unit || 'cm'}</button>
               <button type="button" onClick={() => setItem(i, { unit: it.unit === 'dm' ? 'cm' : 'dm' })} className="cursor-pointer rounded border border-slate-200 px-1.5 font-bold">cm/dm</button>
@@ -498,7 +506,7 @@ export function McqBlock({ b, upd, show, lineArt, zoom, moveMode }) {
   const shape = b.shape || 'cloud'
   return (
     <div>
-      <div className="no-print mb-1.5 flex flex-wrap items-center gap-1" style={{ fontSize: '12px' }}>
+      <div data-export-ignore="true" data-html2canvas-ignore="true" className="no-print print:hidden mb-1.5 flex flex-wrap items-center gap-1" style={{ fontSize: '12px' }}>
         <span className="font-bold text-slate-500">Khung đáp án:</span>
         {MCQ_SHAPES.map(([k, l]) => (
           <button key={k} type="button" onClick={() => upd((x) => ({ ...x, shape: k }))}

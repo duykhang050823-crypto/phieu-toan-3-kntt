@@ -17,7 +17,7 @@ const ThemeCard = memo(function ThemeCard({ th, active, onSelect }) {
       title={`${th.name} — ${th.desc}`}
       onClick={() => onSelect(th)}
       className={`group flex cursor-pointer flex-col overflow-hidden rounded-xl border-2 text-left transition-all ${
-        active ? 'border-amber-500 ring-2 ring-amber-300' : 'border-slate-200 hover:border-amber-300'
+        active ? 'border-indigo-500 ring-2 ring-indigo-200' : 'border-slate-200 hover:border-indigo-300'
       }`}
     >
       <div
@@ -64,12 +64,12 @@ export function ThemeCatalogPicker({ activeThemeId, onSelectTheme }) {
     <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="font-head text-sm font-extrabold text-slate-800">
-          Chọn phong cách phiếu ({filtered.length}/100)
+          Chọn phong cách phiếu ({filtered.length}/{THEME_LIST.length})
         </div>
         {activeTheme && (
           <span
             title={activeTheme.name}
-            className="max-w-[125px] truncate rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-900"
+            className="max-w-[125px] truncate rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-extrabold text-indigo-700"
           >
             {activeTheme.name}
           </span>
@@ -235,19 +235,19 @@ export function PatternAndBorderPicker({ activePattern, activeBorder, onSelectPa
           type="button"
           onClick={() => setMode('pattern')}
           className={`min-h-[34px] cursor-pointer rounded-lg text-xs font-extrabold transition-colors ${
-            mode === 'pattern' ? 'bg-white text-amber-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+            mode === 'pattern' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          Họa tiết nền (50)
+          Họa tiết nền ({BG_PATTERN_LIST.length})
         </button>
         <button
           type="button"
           onClick={() => setMode('border')}
           className={`min-h-[34px] cursor-pointer rounded-lg text-xs font-extrabold transition-colors ${
-            mode === 'border' ? 'bg-white text-amber-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+            mode === 'border' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          Khung viền A4 (50)
+          Khung viền A4 ({PAGE_BORDER_LIST.length})
         </button>
       </div>
 

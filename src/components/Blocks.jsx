@@ -1,5 +1,5 @@
 ﻿import React, { createContext, useContext, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, GripVertical, Minus, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, GripVertical, Minus, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import Editable from './Editable'
 import IconSlot from './IconSlot'
 import Movable from './Movable'
@@ -39,7 +39,7 @@ function Box({ ans, wide, onAns }) {
 }
 
 const Stepper = ({ onMinus, onPlus, label }) => (
-  <span className="no-print ml-1 inline-flex items-center gap-0.5 align-middle" style={{ fontSize: '12px' }}>
+  <span data-export-ignore="true" data-html2canvas-ignore="true" className="no-print print:hidden ml-1 inline-flex items-center gap-0.5 align-middle" style={{ fontSize: '12px' }}>
     <button type="button" aria-label={`Giảm ${label}`} onClick={onMinus} className="tbtn !h-5 !w-5"><Minus size={11} /></button>
     <button type="button" aria-label={`Tăng ${label}`} onClick={onPlus} className="tbtn !h-5 !w-5"><Plus size={11} /></button>
   </span>
@@ -155,9 +155,24 @@ const WIDTHS = { eq: '31%', eq2: '48%', count: '100%', groups: '100%', cells: '1
 function FillBlock({ b, setItem }) {
   const { zoom, moveMode } = useC()
   const { isItem, pickItem } = useSubSelect(b.id)
+  const items = b.items || []
+  const isFourEqGrid = items.length === 4 && items.every((it) => it.k === 'eq')
+  if (isFourEqGrid) {
+    return (
+      <div className="grid grid-cols-2 gap-x-[1.8em] gap-y-[0.85em]">
+        {items.map((it, i) => (
+          <Movable key={i} pos={it.pos} onMove={(pos) => setItem(i, { pos })} zoom={zoom} moveMode={moveMode} className="min-w-0">
+            <div onMouseDown={pickItem(i)} className={`sel-item inline-block px-0.5 ${isItem(i) ? 'is-sel' : ''}`}>
+              <FillItem it={it} set={(p) => setItem(i, p)} />
+            </div>
+          </Movable>
+        ))}
+      </div>
+    )
+  }
   return (
     <div className="flex flex-wrap items-center gap-x-[1.2em] gap-y-[0.9em]">
-      {(b.items || []).map((it, i) => (
+      {items.map((it, i) => (
         <Movable key={i} pos={it.pos} onMove={(pos) => setItem(i, { pos })} zoom={zoom} moveMode={moveMode} style={{ width: WIDTHS[it.k] }} className="min-w-0">
           <div onMouseDown={pickItem(i)} className={`sel-item inline-block px-0.5 ${isItem(i) ? 'is-sel' : ''}`}>
             <FillItem it={it} set={(p) => setItem(i, p)} />
@@ -299,7 +314,7 @@ function MatchBlock({ b, upd }) {
     <div className="flex" style={{ height: `${n * 4.3}em` }}>
       <div style={{ width: '40%' }}>
         {(b.left || []).map((o, i) => (
-          <div key={i} onMouseDown={pickItem(i, 'matchPair')} className={`match-cell sel-item justify-end pr-[0.9em] ${isItem(i, 'matchPair') ? 'is-sel' : ''}`} style={{ height: '4.3em' }}>
+          <div key={i} onMouseDown={pickItem(i, 'matchPair')} className={`match-cell sel-item justify-end gap-2 pr-[1.5em] ${isItem(i, 'matchPair') ? 'is-sel' : ''}`} style={{ height: '4.3em' }}>
             <IconSlot name={o.icon} onChange={(icon) => setSide('left', i, { icon })} size="2.6em" />
             <Editable value={o.label} onCommit={(t) => setSide('left', i, { label: t })} className="min-w-[1.5em]" />
             <span className="dot absolute right-0" />
@@ -326,7 +341,7 @@ function MatchBlock({ b, upd }) {
       </svg>
       <div style={{ width: '40%' }}>
         {(b.right || []).map((o, i) => (
-          <div key={i} className="match-cell pl-[0.9em]" style={{ height: '4.3em' }}>
+          <div key={i} className="match-cell gap-2 pl-[1.5em]" style={{ height: '4.3em' }}>
             <span className="dot absolute left-0" />
             <Editable value={o.label} onCommit={(t) => setSide('right', i, { label: t })} className="min-w-[1.5em]" />
             <IconSlot name={o.icon} onChange={(icon) => setSide('right', i, { icon })} size="2.6em" />
@@ -375,6 +390,111 @@ function buildHintAnswer(ans) {
   return `Đáp số: ……… ${unit}.`
 }
 
+const WORD_CHARACTER_CYCLE = ['Nam', 'Mai', 'Việt', 'Mi', 'Rô-bốt', 'An', 'Lan', 'Minh', 'Hà', 'Khoa']
+const WORD_OBJECT_GROUPS = [
+  ['quyển vở', 'quyển truyện', 'cuốn sách', 'quyển sổ'],
+  ['quả cam', 'quả táo', 'quả bưởi', 'quả lê'],
+  ['bút chì', 'chiếc thước', 'cục tẩy', 'bút màu'],
+  ['hộp sữa', 'hộp bánh', 'hộp bút', 'hộp kẹo'],
+  ['viên bi', 'nhãn vở', 'bông hoa', 'ngôi sao'],
+  ['cây xanh', 'cây cam', 'cây bưởi', 'cây nhãn'],
+  ['thùng dầu', 'thùng nước', 'thùng sữa', 'thùng mật ong'],
+  ['gói bánh', 'gói kẹo', 'gói trà', 'gói muối'],
+]
+
+function swapWordContext(block) {
+  const ctxStep = (Number(block._ctxStep) || 0) + 1
+  const textPool = [
+    block.text,
+    ...(block.sum || []),
+    block.solutionStatement,
+    block.calculation,
+    block.solutionStatement2,
+    block.calculation2,
+    block.finalAnswer,
+  ].filter(Boolean).join(' ')
+
+  const replacements = []
+  // 1. Tìm & đổi tên nhân vật (Nam, Mai, Việt, Mi, Rô-bốt...)
+  const foundNames = WORD_CHARACTER_CYCLE.filter((nm) => new RegExp(`(?<!\\p{L})${nm}(?!\\p{L})`, 'u').test(textPool))
+  const unusedNames = WORD_CHARACTER_CYCLE.filter((nm) => !foundNames.includes(nm))
+  if (foundNames.length > 0 && unusedNames.length > 0) {
+    foundNames.forEach((oldNm, idx) => {
+      const nextNm = unusedNames[(ctxStep + idx) % unusedNames.length]
+      replacements.push([oldNm, nextNm])
+    })
+  }
+  // 2. Tìm & đổi đồ vật cùng đơn vị/ngữ cảnh (không thay đổi bất kỳ số liệu hay phép tính nào)
+  for (const grp of WORD_OBJECT_GROUPS) {
+    const idx = grp.findIndex((phrase) => textPool.toLowerCase().includes(phrase))
+    if (idx >= 0) {
+      const nextPhrase = grp[(idx + 1) % grp.length]
+      replacements.push([grp[idx], nextPhrase])
+      break
+    }
+  }
+  // Nếu đề không có tên nhân vật hay đồ vật nằm trong nhóm trên, đổi các chủ thể phổ biến trong SGK
+  if (replacements.length === 0) {
+    const actorGroups = [
+      ['Lớp 3A', 'Lớp 3B', 'Lớp 3C', 'Lớp 3D'],
+      ['Tổ Một', 'Tổ Hai', 'Tổ Ba', 'Tổ Bốn'],
+      ['Thùng thứ nhất', 'Bể thứ nhất', 'Can thứ nhất'],
+      ['Thùng thứ hai', 'Bể thứ hai', 'Can thứ hai'],
+      ['Thư viện trường', 'Nhà sách Hoa Mai', 'Phòng đọc lớp 3A'],
+      ['Một cửa hàng', 'Siêu thị mini', 'Cửa hàng nông sản'],
+      ['Cô giáo', 'Thầy giáo', 'Cô phụ trách'],
+      ['Bác nông dân', 'Chú thợ vườn', 'Bác Tư'],
+    ]
+    for (const grp of actorGroups) {
+      const idx = grp.findIndex((p) => textPool.includes(p))
+      if (idx >= 0) {
+        replacements.push([grp[idx], grp[(idx + 1) % grp.length]])
+        break
+      }
+    }
+  }
+  if (replacements.length === 0) {
+    const fallbackName = WORD_CHARACTER_CYCLE[ctxStep % WORD_CHARACTER_CYCLE.length]
+    const nextText = block.text?.startsWith('Bạn ')
+      ? block.text.replace(/^Bạn\s+[^\s,]+\s+giải\s+bài\s+toán:\s*/u, `Bạn ${fallbackName} giải bài toán: `)
+      : `Bạn ${fallbackName} giải bài toán: ${block.text || ''}`
+    return { ...block, _ctxStep: ctxStep, text: nextText }
+  }
+
+  const applyStr = (str) => {
+    if (typeof str !== 'string' || !str) return str
+    let out = str
+    // Dùng placeholder tạm để tránh thay đè khi có 2 tên nhân vật đổi chéo nhau
+    replacements.forEach(([from], i) => {
+      const re = new RegExp(`(?<!\\p{L})${from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\p{L})`, 'giu')
+      out = out.replace(re, (m) => {
+        const isCap = m[0] === m[0].toUpperCase() && m[0] !== m[0].toLowerCase()
+        return `__WCTX_${i}_${isCap ? 'U' : 'L'}__`
+      })
+    })
+    replacements.forEach(([, to], i) => {
+      const cap = to.charAt(0).toUpperCase() + to.slice(1)
+      out = out.replaceAll(`__WCTX_${i}_U__`, cap).replaceAll(`__WCTX_${i}_L__`, to)
+    })
+    return out
+  }
+
+  return {
+    ...block,
+    _ctxStep: ctxStep,
+    text: applyStr(block.text),
+    sum: Array.isArray(block.sum) ? block.sum.map(applyStr) : block.sum,
+    solutionStatement: applyStr(block.solutionStatement),
+    calculation: applyStr(block.calculation),
+    solutionStatement2: applyStr(block.solutionStatement2),
+    calculation2: applyStr(block.calculation2),
+    finalAnswer: applyStr(block.finalAnswer),
+    diagram: block.diagram
+      ? { ...block.diagram, label1: applyStr(block.diagram.label1), label2: applyStr(block.diagram.label2) }
+      : block.diagram,
+  }
+}
+
 function WordBlock({ b, upd }) {
   const { show, zoom, moveMode, lineStyle, lineArt, selected: cCur, onSelectTarget: cSel } = useC()
   const setSum = (i, t) => upd((x) => ({ ...x, sum: (x.sum || []).map((s, j) => (j === i ? t : s)) }))
@@ -402,14 +522,14 @@ function WordBlock({ b, upd }) {
   return (
     <div>
       <div className="mb-[0.3em]"><Editable value={b.text} multiline onCommit={(t) => upd((x) => ({ ...x, text: t }))} /></div>
-      <div className="no-print mb-1.5 flex flex-wrap items-center gap-1" style={{ fontSize: '11px' }}>
+      <div data-export-ignore="true" data-html2canvas-ignore="true" className="no-print print:hidden mb-1.5 flex flex-wrap items-center gap-1" style={{ fontSize: '11px' }}>
         <span className="font-bold text-slate-500">Bài giải:</span>
         {WORD_MODES.map(([m, lb]) => (
           <button
             key={m}
             type="button"
             onClick={() => upd((x) => ({ ...x, displayMode: m }))}
-            className={`cursor-pointer rounded-md border px-2 py-0.5 font-bold ${activeMode === m ? 'border-amber-500 bg-amber-100 text-amber-900' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}
+            className={`cursor-pointer rounded-md border px-2 py-0.5 font-bold ${activeMode === m ? 'border-indigo-500 bg-indigo-50 text-indigo-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}
           >
             {lb}
           </button>
@@ -436,10 +556,18 @@ function WordBlock({ b, upd }) {
         >
           {showDiagram ? '✓ Sơ đồ đoạn thẳng' : '+ Sơ đồ đoạn thẳng'}
         </button>
+        <button
+          type="button"
+          onClick={() => upd((x) => swapWordContext(x))}
+          title="Đổi nhanh tên nhân vật (Nam, Mai, Việt, Mi, Rô-bốt…) và đồ vật mà giữ nguyên 100% số liệu & đáp án"
+          className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-violet-200 bg-violet-50 px-2 py-0.5 font-bold text-violet-700 transition-colors hover:bg-violet-100"
+        >
+          <RefreshCw size={11} /> Đổi ngữ cảnh
+        </button>
       </div>
 
       {showDiagram && (
-        <div className="no-print mb-1.5 flex flex-wrap items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50/70 px-2 py-1" style={{ fontSize: '11px' }}>
+        <div data-export-ignore="true" data-html2canvas-ignore="true" className="no-print print:hidden mb-1.5 flex flex-wrap items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50/70 px-2 py-1" style={{ fontSize: '11px' }}>
           <span className="font-bold text-emerald-900">Sơ đồ:</span>
           {[['more', 'Nhiều hơn'], ['less', 'Ít hơn'], ['times', 'Gấp lần'], ['reduce', 'Giảm lần']].map(([m, lb]) => (
             <button key={m} type="button" onClick={() => setDiag({ mode: m })}
@@ -475,25 +603,31 @@ function WordBlock({ b, upd }) {
         {!b.hideSummary && (
           <div
             onMouseDown={(e) => { e.stopPropagation(); cSel?.({ id: b.id, kind: 'blockPart', subId: 'wordSummary' }) }}
-            className={`word-box sel-item ${cCur?.kind === 'blockPart' && cCur?.id === b.id && cCur?.subId === 'wordSummary' ? 'is-sel' : ''}`}
+            className={`word-box sel-item flex flex-col ${cCur?.kind === 'blockPart' && cCur?.id === b.id && cCur?.subId === 'wordSummary' ? 'is-sel' : ''}`}
           >
-            <div className="mb-1 text-center"><span className="word-header-chip">Tóm tắt</span></div>
-            {showDiagram ? (
-              <div className="pt-1">
-                <SegmentDiagramSvg diagram={diag} lineArt={lineArt} />
-              </div>
-            ) : (
-              <Lines n={b.sumLines || 3} texts={b.sum} onText={setSum} linePos={b.linePos} onMoveLine={setLinePos} />
-            )}
+            <div className="mb-1.5 flex justify-center border-b border-slate-200/80 pb-1.5">
+              <span className="word-header-chip">Tóm tắt</span>
+            </div>
+            <div className="pt-0.5">
+              {showDiagram ? (
+                <div className="pt-1">
+                  <SegmentDiagramSvg diagram={diag} lineArt={lineArt} />
+                </div>
+              ) : (
+                <Lines n={b.sumLines || 3} texts={b.sum} onText={setSum} linePos={b.linePos} onMoveLine={setLinePos} />
+              )}
+            </div>
           </div>
         )}
         {!b.hideSolution && (
           <div
             onMouseDown={(e) => { e.stopPropagation(); cSel?.({ id: b.id, kind: 'blockPart', subId: 'wordSolution' }) }}
-            className={`word-box sel-item ${cCur?.kind === 'blockPart' && cCur?.id === b.id && cCur?.subId === 'wordSolution' ? 'is-sel' : ''}`}
+            className={`word-box sel-item flex flex-col ${cCur?.kind === 'blockPart' && cCur?.id === b.id && cCur?.subId === 'wordSolution' ? 'is-sel' : ''}`}
           >
-            <div className="mb-1 text-center"><span className="word-header-chip">Bài giải</span></div>
-          <div>
+            <div className="mb-1.5 flex justify-center border-b border-slate-200/80 pb-1.5">
+              <span className="word-header-chip">Bài giải</span>
+            </div>
+          <div className="pt-0.5">
             {Array.from({ length: totalLines }).map((_, i) => {
               const isStmtRow = twoStep ? (i === 0 || i === 2) : i === 0
               return (
@@ -589,32 +723,32 @@ function SelfEvalCard({ blockId, title, onTitle, note, onNote, hideNote, hiddenL
     <div
       onMouseDown={selectableCard ? (e) => { e.stopPropagation(); onSelectTarget?.({ id: blockId, kind: 'blockPart', subId: 'evalCard' }) } : undefined}
       style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}
-      className={`foot-card group/card relative ${selectableCard ? 'sel-item' : ''} ${isCardSel ? 'is-sel' : ''}`}
+      className={`foot-card group/card relative flex h-full flex-col justify-between ${selectableCard ? 'sel-item' : ''} ${isCardSel ? 'is-sel' : ''}`}
     >
       {(onHide || onDelete) && (
-        <div className="no-print absolute right-1.5 top-1 hidden items-center gap-0.5 rounded-lg border border-slate-200 bg-white/95 px-1 py-0.5 shadow group-hover/card:flex" style={{ fontSize: '11px' }}>
+        <div data-export-ignore="true" data-html2canvas-ignore="true" className="no-print print:hidden absolute right-1.5 top-1 hidden items-center gap-0.5 rounded-lg border border-slate-200 bg-white/95 px-1 py-0.5 shadow group-hover/card:flex" style={{ fontSize: '11px' }}>
           {onHide && <button type="button" onClick={onHide} title="Ẩn khung này" aria-label="Ẩn khung Góc tự đánh giá" className="tbtn !h-6 !w-6"><EyeOff size={12} /></button>}
           {onDelete && <button type="button" onClick={onDelete} title="Xóa (Delete / Backspace)" aria-label="Xóa khung Góc tự đánh giá" className="tbtn !h-6 !w-6 !text-rose-600"><Trash2 size={12} /></button>}
         </div>
       )}
-      <div className="flex items-center justify-between gap-2">
-        <div className="font-head font-bold" style={{ color: 'var(--accent)' }}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+        <div className="font-head text-[0.95em] font-bold leading-tight" style={{ color: 'var(--goal-dark, var(--accent))' }}>
           <Editable value={title || 'Góc tự đánh giá & Chinh phục'} onCommit={onTitle} />
         </div>
-        <span className="text-[0.68em] font-semibold italic opacity-75">Tích ✓ vào mức em đạt</span>
+        <span className="whitespace-nowrap text-[0.68em] font-semibold italic text-slate-500">Tích ✓ vào mức em đạt</span>
       </div>
       {levels.length > 0 && (
-        <div className="mt-1.5 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${levels.length}, minmax(0, 1fr))` }}>
+        <div className="mt-2 grid items-stretch gap-1.5" style={{ gridTemplateColumns: `repeat(${levels.length}, minmax(0, 1fr))` }}>
           {levels.map(([k, l]) => {
             const lvSel = selected?.kind === 'blockItem' && selected?.id === blockId && selected?.subId === 'evalLevel' && selected?.index === k
             return (
               <div
                 key={k}
                 onMouseDown={(e) => { e.stopPropagation(); onSelectTarget?.({ id: blockId, kind: 'blockItem', subId: 'evalLevel', index: k }) }}
-                className={`sel-item flex flex-col items-center rounded-lg border border-dashed border-slate-300/80 bg-white/75 px-1 py-1 text-[0.74em] font-bold leading-tight ${lvSel ? 'is-sel' : ''}`}
+                className={`sel-item flex h-full flex-col items-center justify-between rounded-lg border border-dashed border-slate-300/90 bg-white/85 px-1.5 py-1.5 text-[0.72em] font-bold leading-tight ${lvSel ? 'is-sel' : ''}`}
               >
-                <EvalBadge kind={k} size="2.05em" lineArt={lineArt} />
-                <span className="mt-0.5 text-center">{l}</span>
+                <EvalBadge kind={k} size="1.95em" lineArt={lineArt} />
+                <span className="mt-1 flex min-h-[2.2em] items-center justify-center text-center leading-tight">{l}</span>
                 <span className="box mt-1 !h-[1.25em] !w-[1.25em] !min-w-0 !rounded-[0.3em]" />
               </div>
             )
@@ -624,7 +758,7 @@ function SelfEvalCard({ blockId, title, onTitle, note, onNote, hideNote, hiddenL
       {!hideNote && (
         <div
           onMouseDown={(e) => { e.stopPropagation(); onSelectTarget?.({ id: blockId, kind: 'blockPart', subId: 'evalNote' }) }}
-          className={`sel-item mt-1.5 border-t border-dashed border-slate-300/80 pt-1 text-[0.75em] font-semibold text-slate-700 ${isNoteSel ? 'is-sel' : ''}`}
+          className={`sel-item mt-2 border-t border-dashed border-slate-300/80 pt-1 text-[0.74em] font-semibold text-slate-700 ${isNoteSel ? 'is-sel' : ''}`}
         >
           <Editable value={note ?? 'Bài em thấy thú vị nhất / cần hỏi thêm: …………………………'} onCommit={onNote} />
         </div>
@@ -641,16 +775,16 @@ function PraiseCard({ blockId, title, onTitle, praise, onPraise, stars, onStars,
     <div
       onMouseDown={selectableCard ? (e) => { e.stopPropagation(); onSelectTarget?.({ id: blockId, kind: 'blockPart', subId: 'praiseCard' }) } : undefined}
       style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}
-      className={`foot-card group/card relative ${selectableCard ? 'sel-item' : ''} ${isCardSel ? 'is-sel' : ''}`}
+      className={`foot-card group/card relative flex h-full flex-col ${selectableCard ? 'sel-item' : ''} ${isCardSel ? 'is-sel' : ''}`}
     >
       {(onHide || onDelete) && (
-        <div className="no-print absolute right-1.5 top-1 hidden items-center gap-0.5 rounded-lg border border-slate-200 bg-white/95 px-1 py-0.5 shadow group-hover/card:flex" style={{ fontSize: '11px' }}>
+        <div data-export-ignore="true" data-html2canvas-ignore="true" className="no-print print:hidden absolute right-1.5 top-1 hidden items-center gap-0.5 rounded-lg border border-slate-200 bg-white/95 px-1 py-0.5 shadow group-hover/card:flex" style={{ fontSize: '11px' }}>
           {onHide && <button type="button" onClick={onHide} title="Ẩn khung này" aria-label="Ẩn khung Nhận xét" className="tbtn !h-6 !w-6"><EyeOff size={12} /></button>}
           {onDelete && <button type="button" onClick={onDelete} title="Xóa (Delete / Backspace)" aria-label="Xóa khung Nhận xét" className="tbtn !h-6 !w-6 !text-rose-600"><Trash2 size={12} /></button>}
         </div>
       )}
       <div className="flex items-center justify-between gap-2">
-        <span className="font-head font-bold" style={{ color: 'var(--accent)' }}>
+        <span className="font-head text-[0.95em] font-bold leading-tight" style={{ color: 'var(--goal-dark, var(--accent))' }}>
           <Editable value={title || 'Lời nhận xét của thầy/cô'} onCommit={onTitle} />
         </span>
         {!hideStars && (
@@ -660,14 +794,27 @@ function PraiseCard({ blockId, title, onTitle, praise, onPraise, stars, onStars,
           >
             {[1, 2, 3, 4, 5].map((n) => (
               <button key={n} type="button" aria-label={`${n} sao`} className="cursor-pointer" onClick={() => onStars(stars === n ? 0 : n)}>
-                <Icon name="star" size="1.55em" lineArt={lineArt} className={n <= (stars || 0) ? '' : 'star-off'} />
+                <Icon name="star" size="1.45em" lineArt={lineArt} className={n <= (stars || 0) ? '' : 'star-off'} />
               </button>
             ))}
           </span>
         )}
       </div>
-      <div className="min-h-[3.2em]">
-        <Editable value={praise || ''} multiline onCommit={onPraise} placeholder="………………………………………………………………………………………………………" />
+      <div className="relative mt-1 flex flex-1 flex-col justify-between pt-0.5">
+        {praise ? (
+          <div className="min-h-[5.4em] text-[0.9em] leading-[1.8em]">
+            <Editable value={praise} multiline onCommit={onPraise} />
+          </div>
+        ) : (
+          <div className="relative flex flex-1 flex-col justify-between gap-[0.15em]">
+            {[0, 1, 2, 3].map((li) => (
+              <div key={li} className="h-[1.55em] w-full border-b-[0.12em] border-dotted border-slate-500/80" />
+            ))}
+            <div className="absolute inset-0">
+              <Editable value="" multiline onCommit={onPraise} placeholder="" className="block h-full w-full" />
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )
@@ -676,7 +823,7 @@ function PraiseCard({ blockId, title, onTitle, praise, onPraise, stars, onStars,
 function FooterBlock({ b, upd, lineArt, onDeleteBlock }) {
   const showEval = b.showEval !== false
   const showPraise = b.showPraise !== false
-  const cols = showEval && showPraise ? '1.1fr 1.15fr' : '1fr'
+  const cols = showEval && showPraise ? '1.22fr 1fr' : '1fr'
   const removePart = (part) => {
     const nextEval = part === 'eval' ? false : showEval
     const nextPraise = part === 'praise' ? false : showPraise
@@ -686,7 +833,7 @@ function FooterBlock({ b, upd, lineArt, onDeleteBlock }) {
   return (
     <div>
       {(!showEval || !showPraise) && (
-        <div className="no-print mb-1 flex items-center gap-1.5" style={{ fontSize: '11px' }}>
+        <div data-export-ignore="true" data-html2canvas-ignore="true" className="no-print print:hidden mb-1 flex items-center gap-1.5" style={{ fontSize: '11px' }}>
           {!showEval && (
             <button type="button" onClick={() => upd((x) => ({ ...x, showEval: true }))}
               className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 font-bold text-slate-600 hover:bg-amber-50">
@@ -701,7 +848,7 @@ function FooterBlock({ b, upd, lineArt, onDeleteBlock }) {
           )}
         </div>
       )}
-      <div className="grid gap-[0.8em]" style={{ gridTemplateColumns: cols }}>
+      <div className="grid items-stretch gap-[0.8em]" style={{ gridTemplateColumns: cols }}>
         {showEval && (
           <SelfEvalCard
             blockId={b.id}
@@ -906,7 +1053,7 @@ export function BlockShell({ b, index, exerciseNo, total, freeform = false }) {
 
   if (b.hidden) {
     return (
-      <div data-html2canvas-ignore="true" className="no-print print:hidden flex items-center justify-between rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-500" style={{ columnSpan: 'all' }}>
+      <div data-export-ignore="true" data-html2canvas-ignore="true" className="no-print print:hidden flex items-center justify-between rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-500" style={{ columnSpan: 'all' }}>
         <span>Đang ẩn: {BLOCK_TITLES[b.type] || b.prompt} (không hiện khi in)</span>
         <div className="flex items-center gap-1">
           <button type="button" onClick={() => upd((x) => ({ ...x, hidden: false }))}
@@ -939,6 +1086,7 @@ export function BlockShell({ b, index, exerciseNo, total, freeform = false }) {
       {/* Tay nắm kéo chỉnh kích thước (góc & cạnh) trực tiếp ngay trong chế độ Xếp gọn */}
       {!freeform && selected && (
         <div
+          data-export-ignore="true"
           data-html2canvas-ignore="true"
           className="no-print print:hidden pointer-events-none absolute inset-0 z-20 rounded-[inherit]"
         >
@@ -953,7 +1101,7 @@ export function BlockShell({ b, index, exerciseNo, total, freeform = false }) {
         </div>
       )}
 
-      <div data-html2canvas-ignore="true" className="block-tools no-print print:hidden" style={{ fontSize: '12px' }}>
+      <div data-export-ignore="true" data-html2canvas-ignore="true" className="block-tools no-print print:hidden" style={{ fontSize: '12px' }}>
         <span className="tool-label">{BLOCK_TITLES[b.type] || b.type}</span>
         {!freeform && (
           <>
@@ -990,13 +1138,13 @@ export function BlockShell({ b, index, exerciseNo, total, freeform = false }) {
         body
       ) : (
         <div className="flex items-start gap-[0.6em]">
-          {!b.hideBadge && (
+          {!b.hideBadge && exerciseNo != null && (
             <span
               onMouseDown={(e) => { e.stopPropagation(); c.onSelectTarget?.({ id: b.id, kind: 'blockPart', subId: 'badge' }) }}
               style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}
               className={`badge sel-item cursor-pointer ${c.selected?.kind === 'blockPart' && c.selected?.id === b.id && c.selected?.subId === 'badge' ? 'is-sel' : ''}`}
             >
-              {exerciseNo ?? index + 1}
+              {exerciseNo}
             </span>
           )}
           <div className="min-w-0 flex-1">

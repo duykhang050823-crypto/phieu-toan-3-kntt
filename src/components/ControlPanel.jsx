@@ -1,9 +1,10 @@
 import React, { useRef, useState } from 'react'
 import {
-  ArrowRight, BookOpen, Compass, Copy, FolderOpen, ImagePlus, Layers, LayoutGrid, Palette,
-  PenTool, Pencil, Save, Search, Trash2, Trophy, Type,
+  ArrowRight, BookOpen, Compass, Copy, Download, FolderOpen, ImagePlus, Layers, LayoutGrid, Palette,
+  PenTool, Pencil, Save, Search, Trash2, Trophy, Type, Upload,
 } from 'lucide-react'
 import { GOALS, TOPICS, lessonByNo } from '../data/curriculum'
+import { BG_PATTERN_LIST, PAGE_BORDER_LIST } from '../data/patternsAndBorders'
 import { GOAL_PALETTES, getGoalPalette } from '../lib/goalPalette'
 import { THEMES } from '../lib/themes'
 import {
@@ -69,6 +70,7 @@ function ThemeThumb({ id, active, onClick }) {
 
 export default function ControlPanel({
   sheet, setMeta, setOrientation, selectLesson, onAdd, onAddCanvas, tpl, globalLines,
+  onExportJson, onImportJson,
   drawerOpen = true, drawerWidth = 320, isResizing = false, onToggleDrawer, onOpenDrawer,
 }) {
   const [rawTab, setRawTab] = useState('sgk')
@@ -90,6 +92,14 @@ export default function ControlPanel({
   const [name, setName] = useState('')
   const [tplSearch, setTplSearch] = useState('')
   const bgFileRef = useRef(null)
+  const jsonFileRef = useRef(null)
+
+  const handleImportJsonFile = (e) => {
+    const f = e.target.files?.[0]
+    if (!f) return
+    onImportJson?.(f)
+    e.target.value = ''
+  }
 
   const { meta } = sheet
   const lesson = lessonByNo(meta.lessonNo)
@@ -176,12 +186,32 @@ export default function ControlPanel({
                 ))}
               </div>
               <label className={label} htmlFor="topic">Chủ đề ({topics[0].no}–{topics[topics.length - 1].no})</label>
-              <select id="topic" className={`${field} mb-2.5`} value={topic.no} onChange={(e) => go(TOPICS.find((t) => t.no === +e.target.value).lessons[0].no, meta.goal)}>
-                {topics.map((t) => <option key={t.no} value={t.no}>Chủ đề {t.no}: {t.title}</option>)}
+              <select
+                id="topic"
+                title={`Chủ đề ${topic.no}: ${topic.title}`}
+                className={`${field} mb-2.5`}
+                value={topic.no}
+                onChange={(e) => go(TOPICS.find((t) => t.no === +e.target.value).lessons[0].no, meta.goal)}
+              >
+                {topics.map((t) => (
+                  <option key={t.no} value={t.no} title={`Chủ đề ${t.no}: ${t.title}`}>
+                    Chủ đề {t.no}: {t.title}
+                  </option>
+                ))}
               </select>
               <label className={label} htmlFor="lesson">Bài học</label>
-              <select id="lesson" className={`${field} mb-3`} value={meta.lessonNo} onChange={(e) => go(+e.target.value, meta.goal)}>
-                {topic.lessons.map((l) => <option key={l.no} value={l.no}>Bài {l.no}: {l.title}</option>)}
+              <select
+                id="lesson"
+                title={`Bài ${lesson.no}: ${lesson.title}`}
+                className={`${field} mb-3`}
+                value={meta.lessonNo}
+                onChange={(e) => go(+e.target.value, meta.goal)}
+              >
+                {topic.lessons.map((l) => (
+                  <option key={l.no} value={l.no} title={`Bài ${l.no}: ${l.title}`}>
+                    Bài {l.no}: {l.title}
+                  </option>
+                ))}
               </select>
 
               <div className="mb-1.5 flex items-center justify-between">
@@ -246,6 +276,27 @@ export default function ControlPanel({
                   className="h-9 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50/50 px-2.5 text-xs font-semibold text-slate-800 transition-colors focus:border-indigo-500 focus:bg-white" />
                 <button type="button" onClick={() => { tpl.save(name.trim()); setName('') }}
                   className="h-9 cursor-pointer rounded-xl bg-indigo-600 px-3.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-indigo-700">Lưu</button>
+              </div>
+
+              {/* Xuất / Nhập file dự án .json để sao lưu hoặc chia sẻ giữa các máy tính */}
+              <div className="mt-2 flex gap-1.5">
+                <input ref={jsonFileRef} type="file" accept=".json,application/json" onChange={handleImportJsonFile} className="hidden" />
+                <button
+                  type="button"
+                  onClick={() => onExportJson?.()}
+                  title="Tải file .json của phiếu đang soạn để sao lưu hoặc gửi sang máy khác"
+                  className="flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-[11px] font-bold text-slate-700 transition-colors hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+                >
+                  <Download size={13} /> Xuất .json
+                </button>
+                <button
+                  type="button"
+                  onClick={() => jsonFileRef.current?.click()}
+                  title="Mở file phiếu .json đã sao lưu từ máy tính"
+                  className="flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-[11px] font-bold text-slate-700 transition-colors hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+                >
+                  <Upload size={13} /> Nhập .json
+                </button>
               </div>
 
               {tpl.list.length >= 4 && (
@@ -450,9 +501,11 @@ export default function ControlPanel({
               )}
             </div>
 
-            {/* 2. Họa tiết nền & Khung viền độc lập (50 Họa tiết + 50 Khung viền) */}
+            {/* 2. Họa tiết nền & Khung viền độc lập */}
             <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
-              <div className="mb-2 font-head text-sm font-extrabold text-slate-800">2. Họa tiết nền &amp; Khung viền (100)</div>
+              <div className="mb-2 font-head text-sm font-extrabold text-slate-800">
+                2. Họa tiết nền &amp; Khung viền ({BG_PATTERN_LIST.length + PAGE_BORDER_LIST.length})
+              </div>
               <PatternAndBorderPicker
                 activePattern={meta.bgPattern || 'none'}
                 activeBorder={meta.frameBorderStyle || 'auto'}

@@ -48,6 +48,9 @@ function ensureShape(sheet) {
             hiddenBorderCorners: Array.isArray(p.hiddenBorderCorners) ? p.hiddenBorderCorners : [],
             hideBorder: !!p.hideBorder,
             forceAnswer: !!p.forceAnswer,
+            isAnswerSheet: !!p.isAnswerSheet,
+            resetNumbering: !!p.resetNumbering,
+            continueNumbering: !!p.continueNumbering,
             blocks: cleanBlocks(p.blocks),
             canvasItems: cleanCanvas(p.canvasItems),
           }))
@@ -200,10 +203,26 @@ export function useSheetStore() {
       if (!moved.length || !stay.length) return s
       const nextPages = [...s.pages]
       nextPages[idx] = { ...cur, blocks: stay }
-      if (idx + 1 < nextPages.length) {
-        nextPages[idx + 1] = { ...nextPages[idx + 1], blocks: [...moved, ...nextPages[idx + 1].blocks] }
+      const nextCandidate = nextPages[idx + 1]
+      const canMergeNext =
+        nextCandidate &&
+        !nextCandidate.isAnswerSheet &&
+        !nextCandidate.forceAnswer &&
+        !nextCandidate.resetNumbering &&
+        nextCandidate.showHeader === false
+      if (canMergeNext) {
+        nextPages[idx + 1] = {
+          ...nextCandidate,
+          continueNumbering: true,
+          blocks: [...moved, ...nextCandidate.blocks],
+        }
       } else {
-        nextPages.push(createPage(`Trang ${nextPages.length + 1} – Tiếp theo`, moved, { showHeader: false }))
+        const insertAt = idx + 1
+        nextPages.splice(
+          insertAt,
+          0,
+          createPage(`Trang ${insertAt + 1} – Tiếp theo`, moved, { showHeader: false, continueNumbering: true }),
+        )
       }
       return { ...s, pages: nextPages }
     })
@@ -308,6 +327,13 @@ export function useSheetStore() {
   }, [])
 
   const loadTemplate = useCallback((t) => commit(() => ensureShape(t.sheet)), [commit])
+  const importSheetJson = useCallback((raw) => {
+    const candidate = raw && typeof raw === 'object' ? (raw.sheet && typeof raw.sheet === 'object' ? raw.sheet : raw) : null
+    if (!candidate || (!Array.isArray(candidate.pages) && !Array.isArray(candidate.blocks))) {
+      throw new Error('File JSON không đúng định dạng phiếu học tập Toán 3.')
+    }
+    commit(() => ensureShape(candidate))
+  }, [commit])
 
   return {
     sheet, commit, setMeta, updatePage, updateBlock, updateCanvasItem,
@@ -315,6 +341,6 @@ export function useSheetStore() {
     selectLesson, restore, freshSeed,
     undo: () => dispatch({ type: 'undo' }), redo: () => dispatch({ type: 'redo' }),
     canUndo: state.past.length > 0, canRedo: state.future.length > 0,
-    templates, saveTemplate, renameTemplate, duplicateTemplate, deleteTemplate, loadTemplate,
+    templates, saveTemplate, renameTemplate, duplicateTemplate, deleteTemplate, loadTemplate, importSheetJson,
   }
 }

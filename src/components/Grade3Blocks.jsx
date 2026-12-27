@@ -335,7 +335,7 @@ export function StatsTableBlock({ b, upd, show, lineArt, selected, onSelectTarge
 
   return (
     <div className="flex flex-col gap-[0.55em]">
-      <div className="no-print flex flex-wrap items-center gap-1.5" style={{ fontSize: '11px' }}>
+      <div data-export-ignore="true" data-html2canvas-ignore="true" className="no-print print:hidden flex flex-wrap items-center gap-1.5" style={{ fontSize: '11px' }}>
         <button
           type="button"
           onClick={() => upd((x) => ({
@@ -513,6 +513,7 @@ function VizRowItem({ blockId, it, index, isSel, setItem, show, lineArt, onSelec
     >
       {isSel && it.vizType && (
         <div
+          data-export-ignore="true"
           data-html2canvas-ignore="true"
           onPointerDown={(e) => e.stopPropagation()}
           onMouseDown={(e) => e.stopPropagation()}
@@ -522,6 +523,7 @@ function VizRowItem({ blockId, it, index, isSel, setItem, show, lineArt, onSelec
           <button
             ref={btnRef}
             type="button"
+            data-export-ignore="true"
             data-html2canvas-ignore="true"
             onPointerDown={(e) => e.stopPropagation()}
             onMouseDown={(e) => e.stopPropagation()}

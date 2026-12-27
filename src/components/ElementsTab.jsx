@@ -130,7 +130,7 @@ export default function ElementsTab({ onAdd, onAddCanvas }) {
         <div className="flex flex-col gap-3">
           <div className="rounded-2xl border border-slate-200/90 bg-white p-3 shadow-xs">
             <div className="mb-1 flex items-center justify-between">
-              <span className="text-xs font-extrabold tracking-tight text-slate-900">12 Khối sư phạm Toán 3 – KNTT</span>
+              <span className="text-xs font-extrabold tracking-tight text-slate-900">{PEDAGOGICAL_12.length} Khối sư phạm Toán 3 – KNTT</span>
               <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">SGK</span>
             </div>
             <p className="mb-2.5 text-[11px] font-medium text-slate-500">Bấm chèn thẳng lên A4 · Tự đồng bộ Đáp án GV &amp; In Đen Trắng</p>
@@ -171,7 +171,7 @@ export default function ElementsTab({ onAdd, onAddCanvas }) {
         <div className="flex flex-col gap-3">
           <div className="rounded-2xl border border-slate-200/90 bg-white p-3 shadow-xs">
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-xs font-extrabold tracking-tight text-slate-900">10 Dạng bài tập tư duy Lớp 3</span>
+              <span className="text-xs font-extrabold tracking-tight text-slate-900">{GAMES_10.length} Dạng bài tập tư duy Lớp 3</span>
               <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-bold text-violet-700">Mới</span>
             </div>
             <div className="flex flex-col gap-1.5">
@@ -257,7 +257,7 @@ export default function ElementsTab({ onAdd, onAddCanvas }) {
       {subTab === 'stickers' && (
         <div className="rounded-2xl border border-slate-200/90 bg-white p-3 shadow-xs">
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-xs font-extrabold tracking-tight text-slate-900">100 Sticker SVG Lớp 3</span>
+            <span className="text-xs font-extrabold tracking-tight text-slate-900">{G3_STICKERS.length} Sticker SVG Lớp 3</span>
             <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">Trong suốt 100%</span>
           </div>
           <div className="thin-scroll mb-2.5 flex gap-1 overflow-x-auto pb-1">

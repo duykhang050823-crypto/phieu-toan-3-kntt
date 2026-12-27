@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, Lock, RotateCw, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, Lock, RotateCw, SlidersHorizontal, Trash2, Unlock } from 'lucide-react'
 import Editable from './Editable'
 import { Icon } from './icons'
 import MathVisualizer, { MathParamPopover } from './MathVisualizers'
@@ -67,8 +67,9 @@ const clampFontPt = (pt) => Math.round(Math.max(8, Math.min(36, pt)) * 10) / 10
 
 export function CanvasBox({
   item, selected, zoom, sheetW, sheetH, otherRects, baseFontPt = 13,
-  onSelect, onChange, onGuides, onDelete, onDuplicate, onLayer, onToggleHide, onUnlock, onUpdateParams, children,
+  onSelect, onChange, onGuides, onDelete, onDuplicate, onLayer, onToggleHide, onUnlock, onToggleLock, onUpdateParams, children,
 }) {
+  const handleToggleLock = onToggleLock || onUnlock
   const boxRef = useRef(null)
   const paramsBtnRef = useRef(null)
   const [paramsOpen, setParamsOpen] = useState(false)
@@ -187,6 +188,7 @@ export function CanvasBox({
   if (item.hidden) {
     return (
       <div
+        data-export-ignore="true"
         data-html2canvas-ignore="true"
         className="no-print print:hidden absolute flex items-center gap-1.5 rounded-full border border-dashed border-slate-300 bg-white/95 px-2.5 py-1 text-[11px] font-bold text-slate-600 shadow-sm backdrop-blur-sm"
         style={{ left: `${item.x}px`, top: `${item.y}px`, zIndex: Math.max(25, item.z ?? 25) }}
@@ -229,11 +231,13 @@ export function CanvasBox({
 
       {selected && (
         <div
+          data-export-ignore="true"
           data-html2canvas-ignore="true"
           className="no-print print:hidden pointer-events-none absolute inset-0 z-10 rounded-[3px] border-[1.5px] border-indigo-600"
         >
-          {/* Thanh công cụ nổi liền mạch (Thông số + 5 nút: Lên, Xuống, Ẩn, Nhân bản | Xóa) luôn hiện cố định khi đang chọn, có vùng đệm chống khe hở chết */}
+          {/* Thanh công cụ nổi liền mạch (Thông số + Lên, Xuống, Ẩn, Nhân bản, Khóa/Mở khóa | Xóa) luôn hiện cố định khi đang chọn, có vùng đệm chống khe hở chết */}
           <div
+            data-export-ignore="true"
             data-html2canvas-ignore="true"
             onPointerDown={(e) => e.stopPropagation()}
             onMouseDown={(e) => e.stopPropagation()}
@@ -248,6 +252,7 @@ export function CanvasBox({
                   <button
                     ref={paramsBtnRef}
                     type="button"
+                    data-export-ignore="true"
                     data-html2canvas-ignore="true"
                     onPointerDown={(e) => e.stopPropagation()}
                     onMouseDown={(e) => e.stopPropagation()}
@@ -282,6 +287,24 @@ export function CanvasBox({
               {onDuplicate && (
                 <button type="button" onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onDuplicate() }} title="Nhân bản (Ctrl+D)" aria-label="Nhân bản" className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-indigo-50 hover:text-indigo-600"><Copy size={13} /></button>
               )}
+              {handleToggleLock && (
+                <button
+                  type="button"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onClick={(e) => { e.stopPropagation(); handleToggleLock() }}
+                  title={item.locked ? 'Mở khóa vị trí' : 'Khóa vị trí để tránh kéo nhầm'}
+                  aria-label={item.locked ? 'Mở khóa vị trí' : 'Khóa vị trí'}
+                  aria-pressed={!!item.locked}
+                  className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded-full transition-colors ${
+                    item.locked
+                      ? 'bg-amber-100 text-amber-700 hover:bg-amber-200'
+                      : 'text-slate-600 hover:bg-indigo-50 hover:text-indigo-600'
+                  }`}
+                >
+                  {item.locked ? <Lock size={13} /> : <Unlock size={13} />}
+                </button>
+              )}
               {onDelete && (
                 <>
                   <span className="mx-0.5 h-3.5 w-px bg-slate-200" />
@@ -296,10 +319,10 @@ export function CanvasBox({
               type="button"
               onPointerDown={(e) => e.stopPropagation()}
               onMouseDown={(e) => e.stopPropagation()}
-              onClick={(e) => { e.stopPropagation(); onUnlock?.() }}
+              onClick={(e) => { e.stopPropagation(); handleToggleLock?.() }}
               title="Đang bị khóa — bấm để mở khóa"
               aria-label="Mở khóa đối tượng"
-              className="pointer-events-auto absolute -right-2.5 -top-2.5 z-20 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-indigo-600 text-white shadow-md hover:bg-indigo-700"
+              className="pointer-events-auto absolute -right-2.5 -top-2.5 z-20 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-amber-600 text-white shadow-md hover:bg-amber-700"
             >
               <Lock size={11} />
             </button>
@@ -499,7 +522,7 @@ export function CanvasItemContent({ item, onUpdate, lineArt, show = false }) {
 export function AlignmentGuides({ guides }) {
   if (!guides || guides.length === 0) return null
   return (
-    <div data-html2canvas-ignore="true" className="no-print print:hidden pointer-events-none absolute inset-0 z-50">
+    <div data-export-ignore="true" data-html2canvas-ignore="true" className="no-print print:hidden pointer-events-none absolute inset-0 z-50">
       {guides.map((g, i) =>
         g.type === 'v' ? (
           <div key={i} style={{ position: 'absolute', left: `${g.pos}px`, top: 0, bottom: 0, width: '1px', background: g.color, opacity: 0.9 }} />
