@@ -3,10 +3,12 @@ import { toPng } from 'html-to-image'
 const waitNextFrame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 
 // Khóa màu nền & màu chữ chuẩn rgb()/rgba() tường minh trước khi chụp PNG
-// để 100% nền màu (.badge, .foot-card, .title-band, bảng...) không bao giờ mất nền khi vẽ canvas
+// để 100% nền màu (.badge, .goal-pill, .explore-card, .score-box, .foot-card, .title-band, bảng...) không bao giờ mất nền khi vẽ canvas
 function snapshotAndLockColors(root) {
   const restored = []
-  const targets = root.querySelectorAll('.badge, .foot-card, .title-band, .box-given, .group-oval, .block-shell.has-custom-bg, .block-shell.has-custom-border, .canvas-box > div, header, th, td')
+  const targets = root.querySelectorAll(
+    '.badge, .goal-pill, .score-box, .explore-card, .word-box, .word-header-chip, .foot-card, .title-band, .box-given, .group-oval, .block-shell.has-custom-bg, .block-shell.has-custom-border, .canvas-box > div, header, th, td',
+  )
   targets.forEach((node) => {
     const cs = window.getComputedStyle(node)
     const prevBg = node.style.backgroundColor
@@ -41,6 +43,10 @@ export async function exportPagesToPng(pageItems, lessonNo) {
     !(node?.classList && node.classList.contains('no-print')) &&
     !(node?.getAttribute && node.getAttribute('data-html2canvas-ignore') === 'true')
 
+  if (document.fonts && document.fonts.ready) {
+    try { await document.fonts.ready } catch { /* ignore */ }
+  }
+
   for (let i = 0; i < normalized.length; i++) {
     const { el, pageNo } = normalized[i]
     el.classList.add('export-clean')
@@ -55,6 +61,7 @@ export async function exportPagesToPng(pageItems, lessonNo) {
         backgroundColor: '#ffffff',
         filter,
         cacheBust: true,
+        preferredFontFormat: 'woff2',
       })
     } finally {
       restoreColors?.()

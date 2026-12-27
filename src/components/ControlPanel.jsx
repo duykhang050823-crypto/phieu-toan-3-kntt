@@ -1,9 +1,10 @@
 import React, { useRef, useState } from 'react'
 import {
-  BookOpen, Copy, FolderOpen, ImagePlus, Layers, LayoutGrid, Palette,
-  Pencil, Save, Search, Trash2, Type,
+  ArrowRight, BookOpen, Compass, Copy, FolderOpen, ImagePlus, Layers, LayoutGrid, Palette,
+  PenTool, Pencil, Save, Search, Trash2, Trophy, Type,
 } from 'lucide-react'
 import { GOALS, TOPICS, lessonByNo } from '../data/curriculum'
+import { GOAL_PALETTES, getGoalPalette } from '../lib/goalPalette'
 import { THEMES } from '../lib/themes'
 import {
   GRADIENT_DIRS, GRADIENT_PRESETS,
@@ -22,9 +23,11 @@ const TABS = [
 ]
 const VALID_TAB_IDS = new Set(TABS.map((t) => t.id))
 
+const GOAL_ICONS = { kp: Compass, hd: PenTool, lt: Trophy }
+
 const label = 'mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-400'
-const field = 'h-10 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 transition-colors hover:border-indigo-300 focus:border-indigo-500'
-const pill = (on) => `h-9 flex-1 cursor-pointer rounded-xl border px-2.5 text-xs font-bold transition-all ${on ? 'border-indigo-500 bg-indigo-50 text-indigo-700 shadow-xs' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900'}`
+const field = 'h-9 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 transition-colors hover:border-indigo-300 focus:border-indigo-500'
+const pill = (on) => `h-9 flex-1 cursor-pointer rounded-xl border px-2.5 text-xs font-bold transition-all duration-200 ${on ? 'border-indigo-500 bg-indigo-50 text-indigo-700 shadow-xs' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900'}`
 
 function Slider({ id, text, value, min, max, step = 1, unit, onChange }) {
   return (
@@ -143,23 +146,33 @@ export default function ControlPanel({
         <div style={{ width: `${drawerWidth}px` }} className="thin-scroll h-full overflow-y-auto p-3.5">
         {tab === 'sgk' && (
           <div className="flex flex-col gap-3.5">
-            <div className="flex items-center gap-2.5">
-              <Icon name="rocket" size="2.2rem" />
+            <div className="flex items-center gap-2.5 px-0.5">
+              <div className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-sm shadow-indigo-600/25">
+                <BookOpen size={18} strokeWidth={2.2} />
+              </div>
               <div>
-                <h1 className="font-head text-lg font-extrabold leading-tight text-slate-900">Phiếu Học Tập Toán 3 – KNTT</h1>
-                <p className="text-xs font-semibold text-slate-500">Kết nối tri thức · 16 Chủ đề · 81 Bài</p>
+                <h1 className="text-sm font-extrabold leading-tight tracking-tight text-slate-900">Phiếu Học Tập Toán 3 – KNTT</h1>
+                <p className="text-[11px] font-medium text-slate-500">Kết nối tri thức · 16 Chủ đề · 81 Bài</p>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
-              <span className={label}>Chọn tập (T1: Bài 1–44 · T2: Bài 45–81)</span>
-              <div className="mb-3 flex gap-2">
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+              <span className={label}>1. Chọn Tập · Chủ đề · Bài học</span>
+              <div className="mb-2.5 grid grid-cols-2 gap-1 rounded-xl border border-slate-200/90 bg-slate-100/80 p-1">
                 {[
-                  { v: 1, label: 'Tập 1 (CĐ 1–7)' },
-                  { v: 2, label: 'Tập 2 (CĐ 8–16)' },
+                  { v: 1, label: 'Tập 1 (Bài 1–44)' },
+                  { v: 2, label: 'Tập 2 (Bài 45–81)' },
                 ].map(({ v, label: vl }) => (
-                  <button key={v} type="button" className={pill(vol === v)}
-                    onClick={() => go(TOPICS.find((t) => t.vol === v).lessons[0].no, meta.goal)}>{vl}</button>
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => go(TOPICS.find((t) => t.vol === v).lessons[0].no, meta.goal)}
+                    className={`h-8 cursor-pointer rounded-lg text-[11px] font-bold transition-all duration-200 ${
+                      vol === v ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-500 hover:text-slate-900'
+                    }`}
+                  >
+                    {vl}
+                  </button>
                 ))}
               </div>
               <label className={label} htmlFor="topic">Chủ đề ({topics[0].no}–{topics[topics.length - 1].no})</label>
@@ -167,25 +180,52 @@ export default function ControlPanel({
                 {topics.map((t) => <option key={t.no} value={t.no}>Chủ đề {t.no}: {t.title}</option>)}
               </select>
               <label className={label} htmlFor="lesson">Bài học</label>
-              <select id="lesson" className={`${field} mb-2.5`} value={meta.lessonNo} onChange={(e) => go(+e.target.value, meta.goal)}>
+              <select id="lesson" className={`${field} mb-3`} value={meta.lessonNo} onChange={(e) => go(+e.target.value, meta.goal)}>
                 {topic.lessons.map((l) => <option key={l.no} value={l.no}>Bài {l.no}: {l.title}</option>)}
               </select>
-              <span className={label}>Mục tiêu tiết học</span>
-              <div className="flex gap-1.5">
-                {GOALS.map((g) => <button key={g.id} type="button" className={pill(meta.goal === g.id)} onClick={() => go(meta.lessonNo, g.id)}>{g.label}</button>)}
+
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">2. Mục tiêu tiết học</span>
+                <span className="text-[10px] font-semibold text-slate-500">{getGoalPalette(meta.goal).shortDesc}</span>
+              </div>
+              <div role="tablist" aria-label="Mục tiêu tiết học" className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200/90 bg-slate-100/90 p-1">
+                {GOALS.map((g) => {
+                  const active = meta.goal === g.id
+                  const gp = GOAL_PALETTES[g.id] || GOAL_PALETTES.lt
+                  const GIcon = GOAL_ICONS[g.id] || Trophy
+                  return (
+                    <button
+                      key={g.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => go(meta.lessonNo, g.id)}
+                      className={`inline-flex h-9 cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 text-[11px] font-bold transition-all duration-200 ${
+                        active ? gp.uiActive : gp.uiIdle
+                      }`}
+                    >
+                      <GIcon size={13} strokeWidth={active ? 2.3 : 1.9} />
+                      <span>{g.label}</span>
+                    </button>
+                  )
+                })}
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
-              <div className="mb-2 font-head text-sm font-extrabold text-slate-800">Thông tin đầu phiếu</div>
-              {[['school', 'Trường'], ['className', 'Lớp'], ['studentName', 'Họ và tên HS'], ['date', 'Thứ / ngày']].map(([k, l]) => (
-                <div key={k} className="mb-2">
-                  <label htmlFor={k} className="mb-0.5 block text-xs font-bold text-slate-600">{l}</label>
-                  <input id={k} value={meta[k]} onChange={(e) => setMeta({ [k]: e.target.value }, k)}
-                    className="min-h-[38px] w-full rounded-lg border-2 border-slate-200 px-2.5 text-sm font-semibold focus:border-amber-500" />
-                </div>
-              ))}
-              <Slider id="lines" text="Số dòng kẻ Bài giải" value={globalLines.value} min={3} max={10} onChange={globalLines.set} />
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+              <div className="mb-2.5 text-xs font-extrabold uppercase tracking-wide text-slate-700">3. Thông tin đầu phiếu &amp; dòng kẻ</div>
+              <div className="grid grid-cols-2 gap-2">
+                {[['school', 'Trường'], ['className', 'Lớp'], ['studentName', 'Họ và tên HS'], ['date', 'Ngày tháng']].map(([k, l]) => (
+                  <div key={k} className={k === 'studentName' || k === 'school' ? 'col-span-2' : ''}>
+                    <label htmlFor={k} className="mb-0.5 block text-[11px] font-semibold text-slate-500">{l}</label>
+                    <input id={k} value={meta[k]} onChange={(e) => setMeta({ [k]: e.target.value }, k)}
+                      className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-2.5 text-xs font-semibold text-slate-800 transition-colors focus:border-indigo-500 focus:bg-white" />
+                  </div>
+                ))}
+              </div>
+              <div className="mt-3">
+                <Slider id="lines" text="Số dòng kẻ Bài giải" value={globalLines.value} min={3} max={10} onChange={globalLines.set} />
+              </div>
               <span className={label}>Kiểu dòng viết tay toàn phiếu</span>
               <div className="flex gap-1.5">
                 <button type="button" className={pill((meta.lineStyle || 'dotted') === 'dotted')} onClick={() => setMeta({ lineStyle: 'dotted' })}>Dòng kẻ chấm</button>
@@ -193,19 +233,19 @@ export default function ControlPanel({
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
-              <div className="mb-1 flex items-center justify-between">
-                <span className="flex items-center gap-1.5 font-head text-sm font-extrabold text-slate-800">
-                  <Save size={15} className="text-amber-600" /> Mẫu phiếu đã lưu ({tpl.list.length})
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-slate-700">
+                  <Save size={14} className="text-indigo-600" /> Mẫu phiếu đã lưu ({tpl.list.length})
                 </span>
-                <span className="text-[10px] font-bold text-emerald-700">Không giới hạn</span>
+                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">IndexedDB</span>
               </div>
               <div className="flex gap-1.5">
                 <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Đặt tên mẫu…" aria-label="Tên mẫu"
                   onKeyDown={(e) => { if (e.key === 'Enter' && name.trim()) { tpl.save(name.trim()); setName('') } }}
-                  className="min-h-[38px] min-w-0 flex-1 rounded-lg border-2 border-slate-200 px-2.5 text-sm font-semibold focus:border-amber-500" />
+                  className="h-9 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50/50 px-2.5 text-xs font-semibold text-slate-800 transition-colors focus:border-indigo-500 focus:bg-white" />
                 <button type="button" onClick={() => { tpl.save(name.trim()); setName('') }}
-                  className="min-h-[38px] cursor-pointer rounded-lg bg-amber-500 px-3 text-xs font-extrabold text-white hover:bg-amber-600">Lưu</button>
+                  className="h-9 cursor-pointer rounded-xl bg-indigo-600 px-3.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-indigo-700">Lưu</button>
               </div>
 
               {tpl.list.length >= 4 && (
@@ -335,11 +375,11 @@ export default function ControlPanel({
               <Slider id="font" text="Cỡ chữ chung (11.5–16pt, chuẩn 13pt)" value={meta.fontPt} min={11.5} max={16} step={0.5} unit="pt" onChange={(v) => setMeta({ fontPt: v }, 'font')} />
               <Slider id="margin" text="Lề giấy" value={meta.margin} min={5} max={22} unit="mm" onChange={(v) => setMeta({ margin: v }, 'margin')} />
               <label className="flex min-h-[36px] cursor-pointer items-center gap-2 text-xs font-bold text-slate-700">
-                <input type="checkbox" className="h-4 w-4 accent-amber-500" checked={meta.bw} onChange={(e) => setMeta({ bw: e.target.checked })} /> Chế độ nét mảnh đen trắng
+                <input type="checkbox" className="h-4 w-4 accent-indigo-600" checked={meta.bw} onChange={(e) => setMeta({ bw: e.target.checked })} /> Chế độ nét mảnh đen trắng
               </label>
               <button type="button" onClick={() => setTab('background')}
-                className="mt-2 flex min-h-[38px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-amber-300 bg-amber-50 text-xs font-extrabold text-amber-900 hover:bg-amber-100">
-                <Layers size={14} /> Mở trình thiết kế Nền &amp; Viền A4 →
+                className="mt-2 flex min-h-[38px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 text-xs font-bold text-indigo-700 transition-colors hover:bg-indigo-100">
+                <Layers size={14} /> Mở trình thiết kế Nền &amp; Viền A4 <ArrowRight size={13} />
               </button>
             </div>
           </div>
@@ -431,7 +471,7 @@ export default function ControlPanel({
               </div>
 
               <label className="flex min-h-[34px] cursor-pointer items-center gap-2 text-xs font-bold text-slate-700">
-                <input type="checkbox" className="h-4 w-4 accent-amber-500" checked={meta.showDeco} onChange={(e) => setMeta({ showDeco: e.target.checked })} /> Họa tiết trang trí 4 góc
+                <input type="checkbox" className="h-4 w-4 accent-indigo-600" checked={meta.showDeco} onChange={(e) => setMeta({ showDeco: e.target.checked })} /> Họa tiết trang trí 4 góc
               </label>
               {meta.showDeco && (
                 <div className="mt-1.5 flex flex-wrap gap-1">
@@ -493,7 +533,7 @@ export default function ControlPanel({
               <label className="mb-2 flex min-h-[40px] cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-1.5">
                 <span className="text-xs font-bold text-slate-700">Giữ màu nền khi in PDF</span>
                 <button type="button" role="switch" aria-checked={meta.printKeepBg !== false} onClick={() => setMeta({ printKeepBg: meta.printKeepBg === false })}
-                  className={`relative h-5 w-10 flex-none cursor-pointer rounded-full transition-colors ${meta.printKeepBg !== false ? 'bg-amber-500' : 'bg-slate-300'}`}>
+                  className={`relative h-5 w-10 flex-none cursor-pointer rounded-full transition-colors ${meta.printKeepBg !== false ? 'bg-indigo-600' : 'bg-slate-300'}`}>
                   <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${meta.printKeepBg !== false ? 'left-[22px]' : 'left-0.5'}`} />
                 </button>
               </label>

@@ -5,7 +5,7 @@
 html, body, #root { height: 100%; }
 body {
   margin: 0;
-  background: #EEF2F6;
+  background: #F8FAFC;
   font-family: "Be Vietnam Pro", Nunito, Quicksand, system-ui, sans-serif;
   color: #0F172A;
   -webkit-font-smoothing: antialiased;
@@ -16,22 +16,22 @@ svg { shape-rendering: geometricPrecision; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #4F46E5; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
-/* Mặt bàn Studio dịu mắt với dot-grid 18px siêu mờ */
+/* Mặt bàn Studio chuẩn Canva/Notion: nền xám sáng dịu #F1F5F9 với lưới chấm dot-grid 20px siêu tinh tế */
 .studio-canvas {
-  background-color: #EEF2F6;
-  background-image: radial-gradient(rgba(15, 23, 42, 0.085) 1px, transparent 1px);
-  background-size: 18px 18px;
+  background-color: #F1F5F9;
+  background-image: radial-gradient(rgba(15, 23, 42, 0.1) 1px, transparent 1px);
+  background-size: 20px 20px;
 }
 
 /* Vỏ đổ bóng đa lớp chân thực bao quanh tờ giấy A4 (nằm ngoài vùng chụp xuất file) */
 .a4-paper-shell {
   position: relative;
-  border-radius: 3px;
+  border-radius: 4px;
   box-shadow:
-    0 1px 2px rgba(15, 23, 42, 0.06),
-    0 10px 26px -4px rgba(15, 23, 42, 0.09),
-    0 24px 52px -12px rgba(15, 23, 42, 0.13);
-  outline: 1px solid rgba(15, 23, 42, 0.08);
+    0 1px 2px rgba(15, 23, 42, 0.05),
+    0 12px 28px -6px rgba(15, 23, 42, 0.1),
+    0 28px 60px -16px rgba(15, 23, 42, 0.15);
+  outline: 1px solid rgba(15, 23, 42, 0.07);
 }
 
 /* Thanh cuộn mảnh, mịn cho bảng điều khiển bên trái */
@@ -48,10 +48,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .thin-scroll:hover::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.65); }
 .thin-scroll::-webkit-scrollbar-thumb:hover { background: rgba(71, 85, 105, 0.85); }
 
-/* ===== Tờ A4 ===== */
+/* ===== Tờ A4 — Ấn phẩm SGK Toán 3 KNTT ===== */
 .sheet {
-  position: relative; box-sizing: border-box; background: #fff; color: #111827;
-  line-height: 1.5;
+  position: relative; box-sizing: border-box; background: #fff; color: #0F172A;
+  line-height: 1.52;
+  font-variant-numeric: tabular-nums;
   -webkit-print-color-adjust: exact; print-color-adjust: exact;
   overflow: visible;
 }
@@ -61,8 +62,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .sheet.is-lineart .title-band,
 .sheet.is-lineart .foot-card,
 .sheet.is-lineart .group-oval,
-.sheet.is-lineart .box-given { background: #fff !important; border-color: #111 !important; }
-.sheet.is-lineart .badge { background: #fff !important; color: #111 !important; border: 2px solid #111 !important; }
+.sheet.is-lineart .box-given,
+.sheet.is-lineart .explore-card,
+.sheet.is-lineart .score-box,
+.sheet.is-lineart .word-header-chip { background: #fff !important; border-color: #111 !important; color: #111 !important; }
+.sheet.is-lineart .badge,
+.sheet.is-lineart .goal-pill { background: #fff !important; color: #111 !important; border: 1.8px solid #111 !important; }
 
 /* Nét mảnh line-art cho SVG khi chọn chủ đề Đen trắng hoặc Photocopy */
 .svg-lineart path,
@@ -86,8 +91,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .sheet.is-photocopy .word-box,
 .sheet.is-photocopy .group-oval,
 .sheet.is-photocopy .box-given,
-.sheet.is-photocopy .box { background: #ffffff !important; border-color: #000000 !important; color: #000000 !important; }
-.sheet.is-photocopy .badge { background: #ffffff !important; color: #000000 !important; border: 2px solid #000000 !important; }
+.sheet.is-photocopy .box,
+.sheet.is-photocopy .explore-card,
+.sheet.is-photocopy .score-box,
+.sheet.is-photocopy .word-header-chip { background: #ffffff !important; border-color: #000000 !important; color: #000000 !important; }
+.sheet.is-photocopy .badge,
+.sheet.is-photocopy .goal-pill { background: #ffffff !important; color: #000000 !important; border: 1.8px solid #000000 !important; }
 .sheet.is-photocopy .dline { border-bottom-color: #000000 !important; }
 .sheet.is-photocopy .vline { border-top-color: #000000 !important; }
 .sheet.is-photocopy .ans { color: #000000 !important; text-decoration: underline; }
@@ -102,10 +111,38 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   padding: 0; line-height: 0;
   filter: drop-shadow(0 1px 1px rgba(255, 255, 255, 0.85));
 }
-.title-band { margin-top: 0.4em; text-align: center; background: var(--band); border: 0.12em solid var(--accent); border-radius: 0.9em; padding: 0.15em 0.6em; }
+.title-band {
+  margin-top: 0.45em; text-align: center;
+  background: var(--goal-soft, var(--band));
+  border: 0.12em solid var(--goal-accent, var(--accent));
+  border-radius: 0.85em;
+  padding: 0.32em 0.75em 0.36em;
+}
+.goal-pill {
+  display: inline-flex; align-items: center; gap: 0.32em;
+  border-radius: 9999px;
+  background: var(--goal-accent, var(--accent));
+  color: #ffffff;
+  font-family: "Be Vietnam Pro", Nunito, sans-serif;
+  font-size: 0.74em; font-weight: 800; letter-spacing: 0.02em;
+  padding: 0.18em 0.72em;
+  line-height: 1.25;
+}
+.score-box {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-width: 5.4em; padding: 0.2em 0.55em;
+  border: 0.11em dashed var(--goal-accent, var(--accent));
+  border-radius: 0.65em;
+  background: var(--goal-soft, var(--soft));
+  line-height: 1.2;
+}
 .badge {
-  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 1.85em; height: 1.85em;
-  border-radius: 9999px; background: var(--accent); color: #fff; font-family: "Baloo 2", Nunito, sans-serif; font-weight: 800;
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 1.9em; height: 1.9em;
+  border-radius: 0.65em;
+  background: var(--goal-accent, var(--accent));
+  color: #fff;
+  font-family: "Baloo 2", Nunito, sans-serif; font-weight: 800;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.14);
 }
 .block-shell { position: relative; break-inside: avoid; margin-bottom: 0; padding: 0.35em 0.45em; border-radius: 0.75em; border: 1.5px solid transparent; transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease; }
 .land .block-shell { margin-bottom: 0.65em; }
@@ -135,15 +172,16 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .ans { color: #e11d48; font-weight: 800; }
 .ans:hover { background: transparent; }
 
-/* Ô điền – đủ rộng cho bút chì lớp 3 */
+/* Ô điền – vừa tay viết bút chì học sinh lớp 3, nét viền sắc */
 .box {
-  display: inline-flex; align-items: center; justify-content: center; min-width: 2.3em; height: 2.1em; vertical-align: middle;
-  border: 0.12em solid #1f2937; border-radius: 0.45em; background: #fff; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center; min-width: 2.4em; height: 2.15em; vertical-align: middle;
+  border: 0.12em solid #1E293B; border-radius: 0.48em; background: #fff; line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
-.box-wide { min-width: 4em; }
-.box-sym { min-width: 2em; border-radius: 9999px; }
+.box-wide { min-width: 4.2em; }
+.box-sym { min-width: 2.05em; border-radius: 9999px; }
 .box-circle { border-radius: 9999px; width: 2.3em; min-width: 2.3em; height: 2.3em; }
-.box-given { background: var(--soft); font-weight: 800; }
+.box-given { background: var(--goal-soft, var(--soft)); border-color: var(--goal-accent, #334155); font-weight: 800; }
 .given-num { font-weight: 800; min-width: 1.4em; text-align: center; }
 .group-oval { display: inline-flex; gap: 0.05em; padding: 0.2em 0.5em; border: 0.12em dashed #475569; border-radius: 9999px; background: var(--soft); }
 .icon-slot { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 0.5em; line-height: 0; background: transparent; border: 0; padding: 0; }
@@ -200,10 +238,24 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .dot { width: 0.8em; height: 0.8em; border-radius: 9999px; background: #fff; border: 0.16em solid #1f2937; top: 50%; transform: translateY(-50%); }
 
 /* Toán có lời văn */
-.word-box { border: 0.12em solid #475569; border-radius: 0.8em; padding: 0.25em 0.6em 0.45em; background: #fff; }
-.word-label { font-family: "Baloo 2", Nunito, sans-serif; font-weight: 800; color: var(--accent); }
-.dline { height: 2.1em; border-bottom: 0.14em dotted #475569; display: flex; align-items: flex-end; padding-bottom: 0.1em; }
-.foot-card { border: 0.12em solid var(--accent); border-radius: 0.9em; padding: 0.35em 0.7em; background: var(--soft); }
+.word-box {
+  border: 0.11em solid var(--goal-border, #94A3B8);
+  border-radius: 0.78em;
+  padding: 0.35em 0.65em 0.5em;
+  background: #ffffff;
+}
+.word-header-chip {
+  display: inline-flex; align-items: center;
+  border-radius: 0.45em;
+  background: var(--goal-soft, var(--soft));
+  color: var(--goal-dark, var(--accent));
+  padding: 0.08em 0.55em;
+  font-family: "Baloo 2", Nunito, sans-serif;
+  font-weight: 800;
+}
+.word-label { font-family: "Baloo 2", Nunito, sans-serif; font-weight: 800; color: var(--goal-dark, var(--accent)); }
+.dline { height: 2.1em; border-bottom: 0.13em dotted #64748B; display: flex; align-items: flex-end; padding-bottom: 0.1em; }
+.foot-card { border: 0.11em solid var(--goal-border, var(--accent)); border-radius: 0.85em; padding: 0.4em 0.75em; background: var(--goal-soft, var(--soft)); }
 
 /* ===== Trạng thái xuất sạch (.export-clean): ẩn 100% khung căn chỉnh, viền thiết kế & nút phụ trợ khi chụp PNG / In ===== */
 .export-clean .no-print,
@@ -346,23 +398,27 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .block-shell { break-inside: avoid; page-break-inside: avoid; }
 
   /* Khóa cứng màu nền bằng inset box-shadow chống trình duyệt tự xóa nền khi in PDF (trừ khi bật In Đen Trắng / Tiết kiệm mực) */
-  .sheet:not(.is-photocopy):not(.is-lineart):not(.print-eco) .badge {
-    background-color: var(--accent) !important;
-    box-shadow: inset 0 0 0 1000px var(--accent) !important;
+  .sheet:not(.is-photocopy):not(.is-lineart):not(.print-eco) .badge,
+  .sheet:not(.is-photocopy):not(.is-lineart):not(.print-eco) .goal-pill {
+    background-color: var(--goal-accent, var(--accent)) !important;
+    box-shadow: inset 0 0 0 1000px var(--goal-accent, var(--accent)) !important;
     color: #ffffff !important;
   }
-  .sheet:not(.is-photocopy):not(.is-lineart):not(.print-eco) .title-band {
-    background-color: var(--band) !important;
-    box-shadow: inset 0 0 0 1000px var(--band) !important;
+  .sheet:not(.is-photocopy):not(.is-lineart):not(.print-eco) .title-band,
+  .sheet:not(.is-photocopy):not(.is-lineart):not(.print-eco) .explore-card,
+  .sheet:not(.is-photocopy):not(.is-lineart):not(.print-eco) .score-box,
+  .sheet:not(.is-photocopy):not(.is-lineart):not(.print-eco) .word-header-chip {
+    background-color: var(--goal-soft, var(--band)) !important;
+    box-shadow: inset 0 0 0 1000px var(--goal-soft, var(--band)) !important;
   }
   .sheet:not(.is-photocopy):not(.is-lineart):not(.print-eco) .foot-card {
-    background-color: var(--soft) !important;
-    box-shadow: inset 0 0 0 1000px var(--soft) !important;
+    background-color: var(--goal-soft, var(--soft)) !important;
+    box-shadow: inset 0 0 0 1000px var(--goal-soft, var(--soft)) !important;
   }
   .sheet:not(.is-photocopy):not(.is-lineart):not(.print-eco) .box-given,
   .sheet:not(.is-photocopy):not(.is-lineart):not(.print-eco) .group-oval {
-    background-color: var(--soft) !important;
-    box-shadow: inset 0 0 0 1000px var(--soft) !important;
+    background-color: var(--goal-soft, var(--soft)) !important;
+    box-shadow: inset 0 0 0 1000px var(--goal-soft, var(--soft)) !important;
   }
 
   /* Tắt giữ màu nền khi in (chỉ khi người dùng chủ động tắt) */
@@ -378,6 +434,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .sheet.print-eco .title-band,
   .sheet.print-eco .foot-card,
   .sheet.print-eco .group-oval,
-  .sheet.print-eco .box-given { background: #fff !important; border-color: #1f2937 !important; }
-  .sheet.print-eco .badge { background: #fff !important; color: #111 !important; border: 1.5px solid #111 !important; }
+  .sheet.print-eco .box-given,
+  .sheet.print-eco .explore-card,
+  .sheet.print-eco .score-box,
+  .sheet.print-eco .word-header-chip { background: #fff !important; border-color: #1f2937 !important; color: #111 !important; }
+  .sheet.print-eco .badge,
+  .sheet.print-eco .goal-pill { background: #fff !important; color: #111 !important; border: 1.5px solid #111 !important; }
 }

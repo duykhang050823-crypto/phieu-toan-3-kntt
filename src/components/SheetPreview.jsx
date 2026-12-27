@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowRight, ArrowUp, Copy, Plus, Ruler, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUp, Copy, Plus, Ruler, Sparkles, Trash2 } from 'lucide-react'
 import Editable from './Editable'
 import IconSlot from './IconSlot'
 import Movable from './Movable'
 import { BlockShell, isEvalBlock, SheetCtx } from './Blocks'
 import { AlignmentGuides, CanvasBox, CanvasItemContent, markTransformEnd, wasJustTransforming } from './CanvasLayer'
+import { GoalBadgeIconSvg } from './math-svg'
+import { getGoalPalette } from '../lib/goalPalette'
 import { PAGE_BORDERS, THEMES } from '../lib/themes'
 import { BG_PATTERNS } from '../lib/backgrounds'
 import { GOALS, lessonByNo } from '../data/curriculum'
@@ -65,7 +67,9 @@ function AddBlock({ onAdd }) {
                 className="min-h-[36px] cursor-pointer rounded-lg border border-slate-100 px-2.5 text-left text-xs font-bold text-slate-700 hover:border-amber-300 hover:bg-amber-50">+ {l}</button>
             ))}
           </div>
-          <div className="mb-1.5 text-xs font-extrabold uppercase tracking-wide text-violet-500">6 Dạng sinh động mới ✨</div>
+          <div className="mb-1.5 flex items-center gap-1 text-xs font-extrabold uppercase tracking-wide text-violet-600">
+            <Sparkles size={13} className="text-violet-500" /> 6 Dạng sinh động mới
+          </div>
           <div className="grid grid-cols-2 gap-1">
             {ADD_TYPES_NEW.map(([t, l]) => (
               <button key={t} type="button" onClick={() => { onAdd(t); setOpen(false) }}
@@ -88,7 +92,8 @@ export default function SheetPreview({
   const { blocks = [], canvasItems = [] } = page
   const th = THEMES[meta.theme] || THEMES.forest
   const lesson = lessonByNo(meta.lessonNo)
-  const goal = GOALS.find((g) => g.id === meta.goal)?.label
+  const goalPal = getGoalPalette(meta.goal)
+  const goal = GOALS.find((g) => g.id === meta.goal)?.label || goalPal.label
   const land = meta.orientation === 'landscape'
   const freeform = meta.layoutMode === 'freeform'
   const photocopy = !!meta.photocopy
@@ -161,7 +166,7 @@ export default function SheetPreview({
 
   const safeDeco = Array.isArray(meta.deco) && meta.deco.length === 4 ? meta.deco : [...th.deco]
   const setDeco = (i, v) => setMeta({ deco: safeDeco.map((d, j) => (j === i ? v : d)) })
-  const subtitle = meta.subtitle ?? `Bài ${lesson.no}: ${lesson.title} · ${goal}`
+  const subtitle = meta.subtitle ?? `Bài ${lesson.no}: ${lesson.title}`
   const fStyle = meta.frameBorderStyle || 'auto'
   const resolvedBorderId = fStyle === 'auto' ? (th.border || th.frame || 'dashed') : fStyle
   const borderSpec = PAGE_BORDERS[resolvedBorderId] || null
@@ -397,6 +402,11 @@ export default function SheetPreview({
             '--accent': photocopy ? '#000000' : th.accent,
             '--soft': lineArt ? '#ffffff' : th.soft,
             '--band': lineArt ? '#ffffff' : th.band,
+            '--goal-accent': photocopy || lineArt ? '#000000' : goalPal.accent,
+            '--goal-dark': photocopy || lineArt ? '#000000' : goalPal.accentDark,
+            '--goal-soft': lineArt ? '#ffffff' : goalPal.soft,
+            '--goal-band': lineArt ? '#ffffff' : goalPal.band,
+            '--goal-border': photocopy || lineArt ? '#000000' : goalPal.border,
           }}
         >
           {/* Lớp 0: Màu nền / Chuyển sắc / Ảnh nền */}
@@ -523,39 +533,57 @@ export default function SheetPreview({
                     ))}
                   </div>
                 )}
-                {(!hiddenHeaderParts.has('school') || !hiddenHeaderParts.has('date')) && (
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 font-semibold">
-                    {!hiddenHeaderParts.has('school') && (
-                      <Movable pos={hPos.school} onMove={(p) => setHPos('school', p)} zoom={zoom} moveMode={moveMode}>
-                        <span onMouseDown={pickHeaderPart('school')} className={`sel-item inline-block px-0.5 ${isSelTarget('headerPart', 'school') ? 'is-sel' : ''}`}>
-                          Trường: <Editable value={meta.school} onCommit={(v) => setMeta({ school: v })} placeholder="………………………………" />
+                {/* Thanh thông tin học sinh chuẩn ấn phẩm + Ô Điểm / Đánh giá gọn đẹp */}
+                {(!hiddenHeaderParts.has('school') || !hiddenHeaderParts.has('date') || !hiddenHeaderParts.has('className') || !hiddenHeaderParts.has('studentName')) && (
+                  <div className="flex items-stretch justify-between gap-3 border-b border-slate-200/80 pb-2 text-[0.94em]">
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      {(!hiddenHeaderParts.has('school') || !hiddenHeaderParts.has('date')) && (
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-4 font-semibold text-slate-700">
+                          {!hiddenHeaderParts.has('school') && (
+                            <Movable pos={hPos.school} onMove={(p) => setHPos('school', p)} zoom={zoom} moveMode={moveMode}>
+                              <span onMouseDown={pickHeaderPart('school')} className={`sel-item inline-block px-0.5 ${isSelTarget('headerPart', 'school') ? 'is-sel' : ''}`}>
+                                Trường: <Editable value={meta.school} onCommit={(v) => setMeta({ school: v })} placeholder="………………………………" />
+                              </span>
+                            </Movable>
+                          )}
+                          {!hiddenHeaderParts.has('date') && (
+                            <Movable pos={hPos.date} onMove={(p) => setHPos('date', p)} zoom={zoom} moveMode={moveMode}>
+                              <span onMouseDown={pickHeaderPart('date')} className={`sel-item inline-block px-0.5 ${isSelTarget('headerPart', 'date') ? 'is-sel' : ''}`}>
+                                <Editable value={meta.date} onCommit={(v) => setMeta({ date: v })} placeholder="Ngày ….. / ….. / 20……" />
+                              </span>
+                            </Movable>
+                          )}
+                        </div>
+                      )}
+                      {(!hiddenHeaderParts.has('className') || !hiddenHeaderParts.has('studentName')) && (
+                        <div className="flex flex-wrap items-baseline gap-x-5 font-semibold text-slate-800">
+                          {!hiddenHeaderParts.has('studentName') && (
+                            <Movable pos={hPos.studentName} onMove={(p) => setHPos('studentName', p)} zoom={zoom} moveMode={moveMode} className="min-w-0 flex-1">
+                              <span onMouseDown={pickHeaderPart('studentName')} className={`sel-item inline-block px-0.5 ${isSelTarget('headerPart', 'studentName') ? 'is-sel' : ''}`}>
+                                Họ và tên: <Editable value={meta.studentName} onCommit={(v) => setMeta({ studentName: v })} placeholder="………………………………………………" />
+                              </span>
+                            </Movable>
+                          )}
+                          {!hiddenHeaderParts.has('className') && (
+                            <Movable pos={hPos.className} onMove={(p) => setHPos('className', p)} zoom={zoom} moveMode={moveMode}>
+                              <span onMouseDown={pickHeaderPart('className')} className={`sel-item inline-block px-0.5 ${isSelTarget('headerPart', 'className') ? 'is-sel' : ''}`}>
+                                Lớp: <Editable value={meta.className} onCommit={(v) => setMeta({ className: v })} placeholder="…………" />
+                              </span>
+                            </Movable>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    {!hiddenHeaderParts.has('scoreBox') && (
+                      <div
+                        onMouseDown={pickHeaderPart('scoreBox')}
+                        className={`score-box sel-item flex-none ${isSelTarget('headerPart', 'scoreBox') ? 'is-sel' : ''}`}
+                      >
+                        <span className="text-[0.68em] font-extrabold uppercase tracking-wider" style={{ color: 'var(--goal-dark, var(--accent))' }}>
+                          Điểm / Nhận xét
                         </span>
-                      </Movable>
-                    )}
-                    {!hiddenHeaderParts.has('date') && (
-                      <Movable pos={hPos.date} onMove={(p) => setHPos('date', p)} zoom={zoom} moveMode={moveMode}>
-                        <span onMouseDown={pickHeaderPart('date')} className={`sel-item inline-block px-0.5 ${isSelTarget('headerPart', 'date') ? 'is-sel' : ''}`}>
-                          <Editable value={meta.date} onCommit={(v) => setMeta({ date: v })} placeholder="Thứ ……, ngày ….. tháng ….. năm ………" />
-                        </span>
-                      </Movable>
-                    )}
-                  </div>
-                )}
-                {(!hiddenHeaderParts.has('className') || !hiddenHeaderParts.has('studentName')) && (
-                  <div className="flex flex-wrap items-baseline gap-x-6 font-semibold">
-                    {!hiddenHeaderParts.has('className') && (
-                      <Movable pos={hPos.className} onMove={(p) => setHPos('className', p)} zoom={zoom} moveMode={moveMode}>
-                        <span onMouseDown={pickHeaderPart('className')} className={`sel-item inline-block px-0.5 ${isSelTarget('headerPart', 'className') ? 'is-sel' : ''}`}>
-                          Lớp: <Editable value={meta.className} onCommit={(v) => setMeta({ className: v })} placeholder="…………" />
-                        </span>
-                      </Movable>
-                    )}
-                    {!hiddenHeaderParts.has('studentName') && (
-                      <Movable pos={hPos.studentName} onMove={(p) => setHPos('studentName', p)} zoom={zoom} moveMode={moveMode} className="min-w-0 flex-1">
-                        <span onMouseDown={pickHeaderPart('studentName')} className={`sel-item inline-block px-0.5 ${isSelTarget('headerPart', 'studentName') ? 'is-sel' : ''}`}>
-                          Họ và tên: <Editable value={meta.studentName} onCommit={(v) => setMeta({ studentName: v })} placeholder="………………………………………………" />
-                        </span>
-                      </Movable>
+                        <span className="mt-1 h-[1.35em] w-full border-b border-dotted border-slate-500" />
+                      </div>
                     )}
                   </div>
                 )}
@@ -565,19 +593,25 @@ export default function SheetPreview({
                       onMouseDown={pickHeaderPart('titleBand')}
                       className={`title-band sel-item ${isSelTarget('headerPart', 'titleBand') ? 'is-sel' : ''}`}
                     >
-                      {!hiddenHeaderParts.has('title') && (
-                        <div
-                          onMouseDown={pickHeaderPart('title')}
-                          className={`sel-item font-head text-[1.42em] font-extrabold leading-tight ${isSelTarget('headerPart', 'title') ? 'is-sel' : ''}`}
-                          style={{ color: 'var(--accent)' }}
-                        >
-                          <Editable value={meta.title} onCommit={(v) => setMeta({ title: v })} />
-                        </div>
-                      )}
+                      <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1">
+                        {!hiddenHeaderParts.has('title') && (
+                          <div
+                            onMouseDown={pickHeaderPart('title')}
+                            className={`sel-item font-head text-[1.42em] font-extrabold leading-tight tracking-tight ${isSelTarget('headerPart', 'title') ? 'is-sel' : ''}`}
+                            style={{ color: 'var(--goal-dark, var(--accent))' }}
+                          >
+                            <Editable value={meta.title} onCommit={(v) => setMeta({ title: v })} />
+                          </div>
+                        )}
+                        <span className="goal-pill">
+                          <GoalBadgeIconSvg goal={meta.goal} size={13} color={photocopy || lineArt ? '#000000' : '#ffffff'} />
+                          <span>{goal}</span>
+                        </span>
+                      </div>
                       {!hiddenHeaderParts.has('subtitle') && (
                         <div
                           onMouseDown={pickHeaderPart('subtitle')}
-                          className={`sel-item font-semibold text-slate-700 ${isSelTarget('headerPart', 'subtitle') ? 'is-sel' : ''}`}
+                          className={`sel-item mt-0.5 text-[0.95em] font-bold text-slate-700 ${isSelTarget('headerPart', 'subtitle') ? 'is-sel' : ''}`}
                         >
                           <Editable value={subtitle} onCommit={(v) => setMeta({ subtitle: v })} />
                         </div>
@@ -618,7 +652,7 @@ export default function SheetPreview({
               <div className="absolute right-3 -top-4 flex items-center gap-1.5 rounded-full border border-rose-300 bg-white px-2.5 py-1 shadow-lg">
                 <span className="font-extrabold text-rose-600">Vượt khổ A4</span>
                 <button type="button" onClick={onFitOnePage}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-amber-500 px-2.5 py-0.5 font-extrabold text-white hover:bg-amber-600">
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-indigo-600 px-2.5 py-0.5 font-extrabold text-white transition-colors hover:bg-indigo-700">
                   <Ruler size={12} /> Tự động co gọn vừa 1 trang
                 </button>
                 <button type="button" onClick={handlePushOverflow}

@@ -3,6 +3,7 @@ import Editable from './Editable'
 import { evalExpr } from '../lib/math'
 import { roundSgk } from '../lib/grade3Vol2'
 import { AreaGridSvg } from './Grade3Visualizers'
+import { ArrowConnectorSvg, RuleStarBadgeSvg } from './math-svg'
 
 const fmtSp = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
 
@@ -333,9 +334,9 @@ export function RaceChainBlock({ b, upd, show, lineArt }) {
       </div>
       {hops.map((h, i) => (
         <React.Fragment key={i}>
-          <div className="flex flex-col items-center">
-            <span className="rounded-full border border-slate-400 px-2 py-0.5 text-[0.75em] font-extrabold" style={{ background: lineArt ? '#fff' : '#fef3c7' }}>{h.label}</span>
-            <span className="font-extrabold leading-none">───▶</span>
+          <div className="flex flex-col items-center gap-0.5">
+            <span className="rounded-full border border-slate-300 px-2 py-0.5 text-[0.75em] font-extrabold" style={{ background: lineArt ? '#fff' : 'var(--goal-soft, #fef3c7)', borderColor: lineArt ? '#000' : 'var(--goal-border, #cbd5e1)' }}>{h.label}</span>
+            <ArrowConnectorSvg width={44} height={12} color={lineArt ? '#000000' : '#334155'} />
           </div>
           <div className="flex h-11 min-w-[3.2em] items-center justify-center rounded-xl border-2 border-slate-900 bg-white px-2 font-head font-extrabold">
             {show ? <span className="ans">{results[i]}</span> : '?'}
@@ -494,17 +495,18 @@ export function ExploreSampleBlock({ b, upd, show, lineArt }) {
 
   return (
     <div
-      className="rounded-xl border-2 p-[0.65em]"
+      className="explore-card rounded-xl border border-l-4 p-[0.65em]"
       style={{
-        borderColor: lineArt ? '#000000' : 'var(--accent)',
-        background: lineArt ? '#ffffff' : 'var(--soft)',
+        borderColor: lineArt ? '#000000' : 'var(--goal-border, var(--accent))',
+        borderLeftColor: lineArt ? '#000000' : 'var(--goal-accent, var(--accent))',
+        background: lineArt ? '#ffffff' : 'var(--goal-soft, var(--soft))',
       }}
     >
       <div className="mb-[0.45em] flex flex-wrap items-center justify-between gap-2">
         <span
-          className="inline-flex items-center rounded-full px-2.5 py-0.5 font-head text-[0.82em] font-extrabold uppercase tracking-wide"
+          className="goal-pill inline-flex items-center rounded-full px-2.5 py-0.5 font-head text-[0.82em] font-extrabold uppercase tracking-wide"
           style={{
-            background: lineArt ? '#ffffff' : 'var(--accent)',
+            background: lineArt ? '#ffffff' : 'var(--goal-accent, var(--accent))',
             color: lineArt ? '#000000' : '#ffffff',
             border: lineArt ? '1.5px solid #000000' : 'none',
           }}
@@ -515,9 +517,9 @@ export function ExploreSampleBlock({ b, upd, show, lineArt }) {
           <span
             className="rounded-lg border px-2.5 py-0.5 font-head text-[0.98em] font-extrabold"
             style={{
-              borderColor: lineArt ? '#000000' : 'var(--accent)',
+              borderColor: lineArt ? '#000000' : 'var(--goal-border, var(--accent))',
               background: '#ffffff',
-              color: lineArt ? '#000000' : 'var(--accent)',
+              color: lineArt ? '#000000' : 'var(--goal-dark, var(--accent))',
             }}
           >
             <Editable value={b.example} onCommit={(v) => upd((x) => ({ ...x, example: v }))} />
@@ -526,10 +528,17 @@ export function ExploreSampleBlock({ b, upd, show, lineArt }) {
       </div>
 
       {steps.length > 0 && (
-        <ul className="space-y-[0.25em] rounded-lg border border-slate-300/90 bg-white px-[0.65em] py-[0.45em] text-[0.92em]">
+        <ul className="space-y-[0.25em] rounded-lg border border-slate-200/90 bg-white px-[0.65em] py-[0.45em] text-[0.92em]">
           {steps.map((st, i) => (
-            <li key={i} className="flex items-start gap-1.5 font-semibold leading-snug text-slate-800">
-              <span className="mt-0.5 inline-flex h-[1.35em] w-[1.35em] flex-none items-center justify-center rounded-full border border-slate-700 text-[0.78em] font-extrabold">
+            <li key={i} className="flex items-start gap-2 font-semibold leading-snug text-slate-800">
+              <span
+                className="mt-0.5 inline-flex h-[1.4em] w-[1.4em] flex-none items-center justify-center rounded-full text-[0.76em] font-extrabold"
+                style={{
+                  background: lineArt ? '#ffffff' : 'var(--goal-soft, var(--soft))',
+                  color: lineArt ? '#000000' : 'var(--goal-dark, var(--accent))',
+                  border: `1.4px solid ${lineArt ? '#000000' : 'var(--goal-accent, var(--accent))'}`,
+                }}
+              >
                 {i + 1}
               </span>
               <span className="flex-1">
@@ -542,15 +551,19 @@ export function ExploreSampleBlock({ b, upd, show, lineArt }) {
 
       {b.rule && (
         <div
-          className="mt-[0.45em] rounded-lg border border-dashed px-[0.65em] py-[0.35em] text-[0.9em] font-bold"
+          className="mt-[0.45em] flex items-start gap-1.5 rounded-lg border border-dashed px-[0.65em] py-[0.38em] text-[0.9em] font-bold"
           style={{
-            borderColor: lineArt ? '#000000' : 'var(--accent)',
+            borderColor: lineArt ? '#000000' : 'var(--goal-accent, var(--accent))',
             background: '#ffffff',
             color: '#0f172a',
           }}
         >
-          <span className="mr-1 font-extrabold" style={{ color: lineArt ? '#000000' : 'var(--accent)' }}>Ghi nhớ:</span>
-          <Editable value={b.rule} onCommit={(v) => upd((x) => ({ ...x, rule: v }))} multiline />
+          <span className="mt-0.5 inline-flex flex-none items-center gap-1 font-extrabold" style={{ color: lineArt ? '#000000' : 'var(--goal-dark, var(--accent))' }}>
+            <RuleStarBadgeSvg size={13} /> Ghi nhớ:
+          </span>
+          <span className="flex-1">
+            <Editable value={b.rule} onCommit={(v) => upd((x) => ({ ...x, rule: v }))} multiline />
+          </span>
         </div>
       )}
 

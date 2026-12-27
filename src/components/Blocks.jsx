@@ -13,6 +13,7 @@ import {
   RobotQuizBlock, RomanMazeBlock, RoundMachineBlock,
 } from './Grade3ActivityBlocks'
 import { calcVertical, evalExpr } from '../lib/math'
+import { NumberLineTrackSvg } from './math-svg'
 
 export const SheetCtx = createContext(null)
 const useC = () => useContext(SheetCtx)
@@ -75,15 +76,30 @@ function FillItem({ it, set }) {
   }
   if (it.k === 'cells') {
     const upd = (i, p) => set({ cells: it.cells.map((c, j) => (j === i ? { ...c, ...p } : c)) })
+    if (it.line) {
+      return (
+        <div className="flex w-full flex-col gap-0.5 py-0.5">
+          <NumberLineTrackSvg count={it.cells.length} color={lineArt ? '#000000' : '#1E293B'} />
+          <div
+            className="grid items-center text-center"
+            style={{ gridTemplateColumns: `repeat(${it.cells.length}, minmax(0, 1fr))`, paddingLeft: '2%', paddingRight: '5%' }}
+          >
+            {it.cells.map((c, i) => (
+              <span key={i} className="flex justify-center">
+                <Cell c={c} onT={(t) => upd(i, { t })} onA={(a) => upd(i, { a })} />
+              </span>
+            ))}
+          </div>
+        </div>
+      )
+    }
     return (
-      <div className={`flex items-end gap-[0.9em] ${it.line ? 'nline' : ''}`}>
+      <div className="flex flex-wrap items-center gap-[0.75em]">
         {it.cells.map((c, i) => (
           <span key={i} className="flex flex-col items-center">
-            {it.line && <span className="tick" />}
             <Cell c={c} onT={(t) => upd(i, { t })} onA={(a) => upd(i, { a })} />
           </span>
         ))}
-        {it.line && <span className="arrow" />}
       </div>
     )
   }
@@ -461,7 +477,7 @@ function WordBlock({ b, upd }) {
             onMouseDown={(e) => { e.stopPropagation(); cSel?.({ id: b.id, kind: 'blockPart', subId: 'wordSummary' }) }}
             className={`word-box sel-item ${cCur?.kind === 'blockPart' && cCur?.id === b.id && cCur?.subId === 'wordSummary' ? 'is-sel' : ''}`}
           >
-            <div className="word-label text-center font-extrabold">Tóm tắt</div>
+            <div className="mb-1 text-center"><span className="word-header-chip">Tóm tắt</span></div>
             {showDiagram ? (
               <div className="pt-1">
                 <SegmentDiagramSvg diagram={diag} lineArt={lineArt} />
@@ -476,7 +492,7 @@ function WordBlock({ b, upd }) {
             onMouseDown={(e) => { e.stopPropagation(); cSel?.({ id: b.id, kind: 'blockPart', subId: 'wordSolution' }) }}
             className={`word-box sel-item ${cCur?.kind === 'blockPart' && cCur?.id === b.id && cCur?.subId === 'wordSolution' ? 'is-sel' : ''}`}
           >
-            <div className="word-label text-center font-extrabold">Bài giải</div>
+            <div className="mb-1 text-center"><span className="word-header-chip">Bài giải</span></div>
           <div>
             {Array.from({ length: totalLines }).map((_, i) => {
               const isStmtRow = twoStep ? (i === 0 || i === 2) : i === 0

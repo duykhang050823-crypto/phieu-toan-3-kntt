@@ -1161,14 +1161,14 @@ export default function App() {
               ))}
 
               {/* Thanh + Thêm trang mới kiểu Canva */}
-              <div data-html2canvas-ignore="true" className="no-print print:hidden mt-2 flex items-center justify-center gap-2" style={{ fontSize: '13px' }}>
+              <div data-html2canvas-ignore="true" className="no-print print:hidden mt-2 flex items-center justify-center gap-2.5" style={{ fontSize: '13px' }}>
                 <button type="button" onClick={() => st.addPage('blank')}
-                  className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl border-2 border-dashed border-slate-400 bg-white/90 px-5 font-extrabold text-slate-700 shadow-xs hover:border-amber-500 hover:bg-amber-50 hover:text-amber-900">
-                  <FilePlus2 size={17} /> + Thêm trang mới (Bài tập mở rộng)
+                  className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-white/95 px-5 font-bold text-slate-700 shadow-xs transition-all duration-200 hover:border-indigo-400 hover:bg-indigo-50/70 hover:text-indigo-700">
+                  <FilePlus2 size={16} /> Thêm trang mới (Bài tập mở rộng)
                 </button>
                 <button type="button" onClick={() => { st.addPage('answers'); setShowTeacherAnswers(true); toast('Đã thêm Trang Đáp án GV tự động đồng bộ 100% với nội dung các trang phiếu.', 'ok') }}
-                  className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl border-2 border-dashed border-rose-300 bg-rose-50/80 px-5 font-extrabold text-rose-800 shadow-xs hover:border-rose-500 hover:bg-rose-100">
-                  <Eye size={17} /> + Thêm Trang Đáp án GV
+                  className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl border border-dashed border-rose-300 bg-rose-50/85 px-5 font-bold text-rose-700 shadow-xs transition-all duration-200 hover:border-rose-400 hover:bg-rose-100/80">
+                  <Eye size={16} /> Thêm Trang Đáp án GV
                 </button>
               </div>
             </div>
@@ -1176,17 +1176,17 @@ export default function App() {
         </div>
 
         {/* Thanh Zoom nổi góc dưới phải */}
-        <div data-html2canvas-ignore="true" className="no-print print:hidden fixed bottom-4 right-5 z-40 flex items-center gap-1.5 rounded-2xl border border-slate-300 bg-white/95 px-3 py-1.5 shadow-xl backdrop-blur-xs">
+        <div data-html2canvas-ignore="true" className="no-print print:hidden fixed bottom-4 right-5 z-40 flex items-center gap-1.5 rounded-2xl border border-slate-200/90 bg-white/95 px-3 py-1.5 shadow-lg shadow-slate-900/10 backdrop-blur-md">
           <button type="button" aria-label="Thu nhỏ" onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.1).toFixed(2)))} className="tbtn"><ZoomOut size={15} /></button>
-          <input type="range" aria-label="Mức thu phóng" min={50} max={150} value={Math.round(zoom * 100)} onChange={(e) => setZoom(Number(e.target.value) / 100)} className="w-20 cursor-pointer accent-amber-500" />
-          <span className="w-10 text-center text-xs font-extrabold text-slate-700">{Math.round(zoom * 100)}%</span>
+          <input type="range" aria-label="Mức thu phóng" min={50} max={150} value={Math.round(zoom * 100)} onChange={(e) => setZoom(Number(e.target.value) / 100)} className="w-20 cursor-pointer accent-indigo-600" />
+          <span className="w-10 text-center text-xs font-extrabold tabular-nums text-slate-700">{Math.round(zoom * 100)}%</span>
           <button type="button" aria-label="Phóng to" onClick={() => setZoom((z) => Math.min(1.5, +(z + 0.1).toFixed(2)))} className="tbtn"><ZoomIn size={15} /></button>
           <span className="h-4 w-px bg-slate-200" />
-          <button type="button" onClick={fitWidth} title="Vừa màn hình" className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg px-2 text-xs font-bold text-slate-700 hover:bg-amber-50">
+          <button type="button" onClick={fitWidth} title="Vừa màn hình" className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg px-2 text-xs font-bold text-slate-700 transition-colors hover:bg-indigo-50 hover:text-indigo-700">
             <Maximize2 size={13} /> Vừa màn hình
           </button>
           {!freeform && (
-            <button type="button" onClick={() => setFitting(true)} disabled={fitting} title="Tự động co gọn vừa 1 trang A4" className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg px-2 text-xs font-bold text-amber-800 hover:bg-amber-50">
+            <button type="button" onClick={() => setFitting(true)} disabled={fitting} title="Tự động co gọn vừa 1 trang A4" className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg px-2 text-xs font-bold text-indigo-700 transition-colors hover:bg-indigo-50">
               <Ruler size={13} /> Vừa 1 trang
             </button>
           )}

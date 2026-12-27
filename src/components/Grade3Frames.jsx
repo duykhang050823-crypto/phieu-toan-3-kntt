@@ -1,5 +1,8 @@
 import React from 'react'
 import Editable from './Editable'
+import {
+  AlertLensBadgeSvg, RobotMiniBadgeSvg, RuleStarBadgeSvg, SpeedBoltBadgeSvg, TargetGoalBadgeSvg,
+} from './math-svg'
 import { normalizeVi } from '../data/themes'
 
 export const G3_FRAME_GROUPS = [
@@ -132,8 +135,8 @@ export function G3FrameContent({ item, onUpdate, lineArt }) {
           color: lineArt ? '#000000' : '#ffffff',
         }}
       >
-        <div className="mb-1 text-[10px] font-extrabold uppercase tracking-wider" style={{ color: lineArt ? '#000' : '#fde047' }}>
-          ★ GHI NHỚ QUY TẮC
+        <div className="mb-1 flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider" style={{ color: lineArt ? '#000' : '#fde047' }}>
+          <RuleStarBadgeSvg size={12} /> GHI NHỚ QUY TẮC
         </div>
         <div className="flex-1 font-semibold leading-snug" style={{ fontSize: fs }}>
           <Editable value={item.text || 'Nhân, chia trước – Cộng, trừ sau!'} multiline onCommit={(text) => onUpdate({ text })} />
@@ -147,8 +150,8 @@ export function G3FrameContent({ item, onUpdate, lineArt }) {
         className="flex h-full w-full flex-col rounded-xl border-2 border-dashed p-2.5"
         style={{ background: lineArt ? '#ffffff' : (st.bg || '#fff7ed'), borderColor: lineArt ? '#000' : '#ea580c', color: txtCol }}
       >
-        <div className="mb-1 font-head text-xs font-extrabold" style={{ color: lineArt ? '#000' : '#c2410c' }}>
-          🔍 LƯU Ý DỄ NHẦM
+        <div className="mb-1 flex items-center gap-1 font-head text-xs font-extrabold" style={{ color: lineArt ? '#000' : '#c2410c' }}>
+          <AlertLensBadgeSvg size={13} /> LƯU Ý DỄ NHẦM
         </div>
         <div className="flex-1 font-semibold" style={{ fontSize: fs }}>
           <Editable value={item.text || 'Số dư luôn nhỏ hơn số chia!'} multiline onCommit={(text) => onUpdate({ text })} />
@@ -163,8 +166,8 @@ export function G3FrameContent({ item, onUpdate, lineArt }) {
           className="flex h-full w-full flex-col rounded-2xl border-2 p-2.5"
           style={{ background: lineArt ? '#ffffff' : (st.bg || '#eff6ff'), borderColor: lineArt ? '#000' : '#2563eb', color: txtCol }}
         >
-          <div className="mb-0.5 font-head text-xs font-extrabold" style={{ color: lineArt ? '#000' : '#1d4ed8' }}>
-            🤖 RÔ-BỐT GỢI Ý
+          <div className="mb-0.5 flex items-center gap-1 font-head text-xs font-extrabold" style={{ color: lineArt ? '#000' : '#1d4ed8' }}>
+            <RobotMiniBadgeSvg size={14} /> RÔ-BỐT GỢI Ý
           </div>
           <div className="flex-1 font-semibold" style={{ fontSize: fs }}>
             <Editable value={item.text || 'Hãy đổi cùng đơn vị đo trước khi tính nhé!'} multiline onCommit={(text) => onUpdate({ text })} />
@@ -193,8 +196,8 @@ export function G3FrameContent({ item, onUpdate, lineArt }) {
         className="flex h-full w-full flex-col rounded-xl border-l-4 border-r border-t border-b p-2.5"
         style={{ background: lineArt ? '#ffffff' : (st.bg || '#ecfdf5'), borderColor: lineArt ? '#000' : '#059669', color: txtCol }}
       >
-        <div className="mb-0.5 font-head text-xs font-extrabold uppercase" style={{ color: lineArt ? '#000' : '#047857' }}>
-          🎯 MỤC TIÊU BÀI HỌC
+        <div className="mb-0.5 flex items-center gap-1 font-head text-xs font-extrabold uppercase" style={{ color: lineArt ? '#000' : '#047857' }}>
+          <TargetGoalBadgeSvg size={13} /> MỤC TIÊU BÀI HỌC
         </div>
         <div className="flex-1 font-semibold" style={{ fontSize: fs }}>
           <Editable value={item.text || 'Em biết tính giá trị biểu thức và giải bài toán 2 bước.'} multiline onCommit={(text) => onUpdate({ text })} />
@@ -247,8 +250,8 @@ export function G3FrameContent({ item, onUpdate, lineArt }) {
   if (f === 'g3_speed_scratch') {
     return (
       <div className="flex h-full w-full flex-col rounded-xl border-2 border-dashed border-slate-600 bg-white p-2">
-        <div className="text-center font-head text-xs font-extrabold uppercase tracking-wide text-slate-700">
-          ⚡ <Editable value={item.text || 'GÓC NHÁP TỐC ĐỘ'} onCommit={(text) => onUpdate({ text })} />
+        <div className="flex items-center justify-center gap-1 text-center font-head text-xs font-extrabold uppercase tracking-wide text-slate-700">
+          <SpeedBoltBadgeSvg size={13} /> <Editable value={item.text || 'GÓC NHÁP TỐC ĐỘ'} onCommit={(text) => onUpdate({ text })} />
         </div>
         <div className="grid-paper mt-1 flex-1 rounded opacity-75" />
       </div>
